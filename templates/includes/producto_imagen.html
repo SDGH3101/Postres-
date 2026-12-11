@@ -1,0 +1,9 @@
+{% with imagen=producto.imagen_principal %}
+<span class="prod-thumb {% if imagen and imagen.url %}has-image{% else %}is-placeholder{% endif %} {{ clase|default:'' }}">
+  {% if imagen and imagen.url %}
+    <img src="{{ imagen.url }}" alt="{{ imagen.alt_text|default:producto.descripcion }}" loading="lazy">
+  {% else %}
+    <span aria-hidden="true">{% if producto.tipo == "bebida" %}🥤{% elif producto.tipo == "otro" %}📦{% else %}🍰{% endif %}</span>
+  {% endif %}
+</span>
+{% endwith %}

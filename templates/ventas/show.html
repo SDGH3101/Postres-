@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Venta #{{ venta.pk }}{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">🛒 Venta #{{ venta.pk }}</div>
+  <div class="sec-sub">{{ venta.fecha|date:"d/m/Y" }} · {{ venta.empleado.usuario.nombre }}</div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-val">${{ venta.total|floatformat:0|intcomma }}</div><div class="kpi-lab">Total</div></div>
+  <div class="kpi"><div class="kpi-val">{{ venta.cantidad_items }}</div><div class="kpi-lab">Unidades</div></div>
+  <div class="kpi"><div class="kpi-val">{{ venta.get_medio_pago_display }}</div><div class="kpi-lab">Medio de pago</div></div>
+  <div class="kpi"><div class="kpi-val"><span class="pill {{ venta.estado }}">{{ venta.get_estado_display }}</span></div><div class="kpi-lab">Estado</div></div>
+</div>
+
+<div class="card">
+  <div class="card-title">🧾 Detalle</div>
+  <table class="tbl">
+    <thead><tr><th>Imagen</th><th>Producto</th><th>Cantidad</th><th>Precio unitario</th><th>Subtotal</th></tr></thead>
+    <tbody>
+      {% for d in venta.detalles.all %}
+      <tr>
+        <td>{% include "includes/producto_imagen.html" with producto=d.producto %}</td>
+        <td>{{ d.producto.descripcion }}</td>
+        <td>{{ d.cantidad }}</td>
+        <td>${{ d.precio_unitario|floatformat:0|intcomma }}</td>
+        <td>${{ d.subtotal|floatformat:0|intcomma }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><th colspan="4" style="text-align:right">Total</th><th>${{ venta.total|floatformat:0|intcomma }}</th></tr></tfoot>
+  </table>
+</div>
+
+<div class="card">
+  <div class="card-title">ℹ️ Información</div>
+  <table class="tbl">
+    <tbody>
+      <tr><th style="width:220px">Cliente</th><td>{{ venta.nombre_cliente }}</td></tr>
+      <tr><th>Empleado responsable</th><td>{{ venta.empleado.usuario.nombre }} ({{ venta.empleado.cargo|default:"—" }})</td></tr>
+      <tr><th>Registrada</th><td>{{ venta.creado_en|date:"d/m/Y H:i" }}</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <div class="card-title">🔄 Cambiar estado</div>
+  <form method="post" action="{% url 'ventas:estado' venta.pk %}" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+    {% csrf_token %}
+    <div class="fg" style="margin:0;min-width:220px">
+      <label>Nuevo estado</label>
+      <select name="estado">
+        {% for valor, etiqueta in venta.ESTADOS %}<option value="{{ valor }}" {% if venta.estado == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn-p">Actualizar estado</button>
+  </form>
+</div>
+
+<div style="display:flex;gap:8px">
+  <a href="{% url 'ventas:comprobante' venta.pk %}" class="btn-p" style="text-decoration:none" target="_blank">📄 Descargar comprobante PDF</a>
+  <a href="{% url 'ventas:index' %}" class="btn-e" style="text-decoration:none">Volver a ventas</a>
+  <form action="{% url 'ventas:delete' venta.pk %}" method="post" onsubmit="return confirm('¿Eliminar la venta? El stock será restaurado.');">
+    {% csrf_token %}<button type="submit" class="btn-d">Eliminar venta</button>
+  </form>
+</div>
+{% endblock %}

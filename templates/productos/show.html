@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Producto - {{ producto.descripcion }}{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">📦 {{ producto.descripcion }}</div>
+  <div class="sec-sub">Detalle del producto e inventario</div>
+</div>
+
+<div class="producto-detalle">
+  {% include "includes/producto_imagen.html" with producto=producto clase="prod-thumb-lg" %}
+  <div>
+    <div class="card-title">Imagen del producto</div>
+    <p class="text-muted">
+      {% if producto.imagen_principal %}Imagen principal asociada al producto.{% else %}
+      Este producto aún no tiene imagen; se muestra un placeholder.{% endif %}
+    </p>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-val">${{ producto.precio|floatformat:0|intcomma }}</div><div class="kpi-lab">Precio</div></div>
+  <div class="kpi"><div class="kpi-val">{{ producto.stock }}</div><div class="kpi-lab">Stock actual</div></div>
+  <div class="kpi"><div class="kpi-val">{{ producto.stock_minimo }}</div><div class="kpi-lab">Stock mínimo</div></div>
+  <div class="kpi"><div class="kpi-val"><span class="pill {{ producto.estado_inventario }}">{{ producto.estado_inventario }}</span></div><div class="kpi-lab">Estado</div></div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-val">${{ producto.costo_receta|floatformat:0|intcomma }}</div><div class="kpi-lab">Costo total de la receta</div></div>
+  <div class="kpi"><div class="kpi-val">${{ producto.costo_por_porcion|floatformat:0|intcomma }}</div><div class="kpi-lab">Costo por porción · {{ producto.porciones }} porción(es)</div></div>
+  <div class="kpi"><div class="kpi-val {% if producto.margen_por_porcion < 0 %}danger{% else %}neutral{% endif %}">${{ producto.margen_por_porcion|floatformat:0|intcomma }}</div><div class="kpi-lab">Margen por porción</div></div>
+  <div class="kpi"><div class="kpi-val">{{ producto.receta_ingredientes.count }}</div><div class="kpi-lab">Ingredientes en receta</div></div>
+</div>
+
+<div class="card">
+  <table class="tbl">
+    <tbody>
+      <tr><th style="width:220px">ID</th><td>{{ producto.pk }}</td></tr>
+      <tr><th>Tipo</th><td>{{ producto.get_tipo_display }}</td></tr>
+      <tr><th>Categoría</th><td>{% if producto.categoria %}{{ producto.categoria.nombre_categoria }}{% else %}Sin categoría{% endif %}</td></tr>
+      <tr><th>Fecha de caducidad</th><td>{{ producto.fecha_caducidad|date:"d/m/Y"|default:"Sin caducidad" }}{% if producto.dias_para_caducar is not None %} ({{ producto.dias_para_caducar }} días){% endif %}</td></tr>
+      <tr><th>Disponible para venta</th><td>{{ producto.disponible_para_venta|yesno:"Sí,No" }}</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+  <a href="{% url 'catalogo:producto_edit' producto.pk %}" class="btn-p" style="text-decoration:none">Editar producto</a>
+  <a href="{% url 'catalogo:receta_detalle' producto.pk %}" class="btn-e" style="text-decoration:none">📖 Ver receta</a>
+  <a href="{% url 'catalogo:receta_edit' producto.pk %}" class="btn-e" style="text-decoration:none">✏️ Editar receta</a>
+  <a href="{% url 'catalogo:productos' %}" class="btn-e" style="text-decoration:none">Volver al inventario</a>
+</div>
+{% endblock %}

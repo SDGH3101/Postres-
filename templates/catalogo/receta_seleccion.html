@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Nueva receta{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">➕ Nueva receta</div>
+  <div class="sec-sub">Selecciona el producto al que le vas a asignar ingredientes y porciones</div>
+</div>
+
+<div class="card">
+  <div class="card-title">Productos del catálogo</div>
+  <table class="tbl">
+    <thead><tr><th>Producto</th><th>Tipo</th><th>Ingredientes actuales</th><th>Acción</th></tr></thead>
+    <tbody>
+      {% for p in productos %}
+      <tr>
+        <td>{{ p.descripcion }}</td>
+        <td>{{ p.get_tipo_display }}</td>
+        <td>{{ p.num_ingredientes }}</td>
+        <td><a class="btn-p" style="text-decoration:none" href="{% url 'catalogo:receta_create' %}?producto={{ p.pk }}">Crear / editar receta</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" style="text-align:center;color:var(--muted)">Crea primero un producto en el inventario.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<a href="{% url 'catalogo:recetas' %}" class="btn-e" style="text-decoration:none">← Volver a recetas</a>
+{% endblock %}

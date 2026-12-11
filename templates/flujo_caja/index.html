@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Flujo de Caja - Postres Mariangel{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">💵 Flujo de Caja</div>
+  <div class="sec-sub">Entradas, salidas y saldo acumulado</div>
+</div>
+
+<div style="margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap">
+  <a href="{% url 'finanzas:ingresos_create' %}" class="btn-p" style="text-decoration:none;">💵 Registrar ingreso</a>
+  <a href="{% url 'finanzas:compras_create' %}" class="btn-e" style="text-decoration:none;">💸 Registrar gasto</a>
+  <a href="{% url 'finanzas:compras' %}" class="btn-e" style="text-decoration:none;">Ver gastos</a>
+</div>
+
+<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr)">
+  <div class="kpi"><div class="kpi-val" style="color:var(--ok)">${{ saldo.total_ingresos|floatformat:0|intcomma }}</div><div class="kpi-lab">Total ingresos</div></div>
+  <div class="kpi"><div class="kpi-val" style="color:var(--danger)">${{ saldo.total_gastos|floatformat:0|intcomma }}</div><div class="kpi-lab">Total egresos</div></div>
+  <div class="kpi"><div class="kpi-val {% if saldo.saldo_caja >= 0 %}neutral{% else %}danger{% endif %}">${{ saldo.saldo_caja|floatformat:0|intcomma }}</div><div class="kpi-lab">Saldo en caja</div></div>
+</div>
+
+<div class="card">
+  <div class="card-title">🔎 Filtros</div>
+  <form method="get" style="display:flex;gap:14px;align-items:end;flex-wrap:wrap">
+    <div class="fg" style="margin:0;min-width:160px">
+      <label>Periodo</label>
+      <select name="periodo">
+        {% for p in periodos %}<option value="{{ p }}" {% if periodo == p %}selected{% endif %}>{{ p|capfirst }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="fg" style="margin:0;min-width:150px"><label>Desde</label><input type="date" name="fecha_inicio" value="{{ fecha_inicio }}"></div>
+    <div class="fg" style="margin:0;min-width:150px"><label>Hasta</label><input type="date" name="fecha_fin" value="{{ fecha_fin }}"></div>
+    <button type="submit" class="btn-p">Aplicar</button>
+    <a href="{% url 'finanzas:flujo_caja' %}" class="btn-e" style="text-decoration:none">Limpiar</a>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-title">Movimientos</div>
+  <table class="tbl">
+    <thead><tr><th>Periodo</th><th>Entradas</th><th>Salidas</th><th>Neto</th><th>Saldo acumulado</th></tr></thead>
+    <tbody>
+      {% for m in movimientos %}
+      <tr>
+        <td>{{ m.periodo }}</td>
+        <td style="color:var(--ok)">${{ m.entradas|floatformat:0|intcomma }}</td>
+        <td style="color:var(--danger)">${{ m.salidas|floatformat:0|intcomma }}</td>
+        <td>${{ m.neto|floatformat:0|intcomma }}</td>
+        <td>${{ m.saldo_acumulado|floatformat:0|intcomma }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="text-align:center;color:var(--muted)">Sin movimientos para el periodo.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

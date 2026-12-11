@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% load static %}
+{% block title %}Nueva Venta{% endblock %}
+{% block content %}
+<div class="sec-hdr"><div class="sec-title">🛒 Nueva Venta</div><div class="sec-sub">El stock y los ingresos se actualizan automáticamente</div></div>
+
+<div class="fcard">
+  <form method="post" novalidate id="venta-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="fgrid c3">
+      {% for field in form %}
+      <div class="fg">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<span class="invalid-feedback">{{ error }}</span>{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="card-title" style="margin-top:16px">🧁 Productos de la venta</div>
+    <p class="field-help">Agrega tantos productos como necesites. Los subtotales y el total se calculan al instante.</p>
+    {{ formset.management_form }}
+    {% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors }}</div>{% endif %}
+
+    <table class="tbl" id="carrito-tabla">
+      <thead>
+        <tr><th>Imagen</th><th>Producto</th><th>Cantidad</th><th>P. unitario</th><th>Subtotal</th><th>Acción</th></tr>
+      </thead>
+      <tbody data-carrito-body>
+        {% for item in formset %}
+        <tr class="cart-row">
+          <td><span class="prod-thumb cart-thumb is-placeholder" data-thumb aria-hidden="true">🍰</span></td>
+          <td>
+            {{ item.producto }}
+            {% for error in item.producto.errors %}<span class="invalid-feedback">{{ error }}</span>{% endfor %}
+          </td>
+          <td>
+            {{ item.cantidad }}
+            {% for error in item.cantidad.errors %}<span class="invalid-feedback">{{ error }}</span>{% endfor %}
+          </td>
+          <td data-precio class="precio-unitario">—</td>
+          <td data-subtotal class="subtotal-celda">$0</td>
+          <td><button type="button" class="btn-d btn-quitar" data-quitar>Quitar</button></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="cart-vacio" data-carrito-vacio hidden>No hay productos en la venta. Agrega al menos uno.</p>
+
+    <div style="margin-top:12px">
+      <button type="button" class="btn-e" data-agregar>➕ Agregar producto</button>
+    </div>
+
+    <div class="cart-totales">
+      <span class="cart-total-label" data-resumen>0 producto(s)</span>
+      <div>
+        <span class="cart-total-label">Total de la venta</span>
+        <span class="cart-total-valor" data-total>$0</span>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn-p">Registrar Venta</button>
+      <a href="{% url 'ventas:index' %}" class="link-muted">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-title">💡 Productos disponibles</div>
+  <table class="tbl">
+    <thead><tr><th>Imagen</th><th>Producto</th><th>Precio</th><th>Stock</th><th>Categoría</th></tr></thead>
+    <tbody>
+      {% for p in productos %}
+      <tr>
+        <td>{% include "includes/producto_imagen.html" with producto=p %}</td>
+        <td>{{ p.descripcion }}</td>
+        <td>${{ p.precio|floatformat:0|intcomma }}</td>
+        <td>{{ p.stock }}</td>
+        <td>{{ p.categoria.nombre_categoria|default:"—" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="text-align:center;color:var(--muted)">No hay productos disponibles.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<template id="fila-producto">
+  <tr class="cart-row">
+    <td><span class="prod-thumb cart-thumb is-placeholder" data-thumb aria-hidden="true">🍰</span></td>
+    <td><select name="items-__prefix__-producto" data-producto required></select></td>
+    <td><input type="number" name="items-__prefix__-cantidad" value="1" min="1" step="1" data-cantidad required></td>
+    <td data-precio class="precio-unitario">—</td>
+    <td data-subtotal class="subtotal-celda">$0</td>
+    <td><button type="button" class="btn-d btn-quitar" data-quitar>Quitar</button></td>
+  </tr>
+</template>
+{% endblock %}
+{% block scripts %}
+{{ productos_carrito|json_script:"productos-data" }}
+<script src="{% static 'js/ventas-carrito.js' %}"></script>
+{% endblock %}

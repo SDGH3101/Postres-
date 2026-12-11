@@ -1,0 +1,65 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Postres Mariangel{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+<nav class="topnav">
+  <div class="nav-brand">🍰 Postres<em>Mariangel</em></div>
+  <div class="nav-right">
+    <div style="text-align:right">
+      <div class="nav-name">{{ usuario_sesion.nombre|default:"" }}</div>
+      <span class="nav-role">{{ rol_sesion|default:"" }}</span>
+    </div>
+    <div class="nav-avatar">{{ usuario_sesion.nombre|first|upper|default:"?" }}</div>
+    <form action="{% url 'usuarios:logout' %}" method="post" style="margin:0">
+      {% csrf_token %}
+      <button type="submit" class="btn-logout">Salir</button>
+    </form>
+  </div>
+</nav>
+
+<div class="app-body">
+  <aside class="sidebar">
+    {% if rol_sesion != "cliente" %}
+      <div class="sb-label">Operaciones</div>
+      <a href="{% url 'core:dashboard' %}" class="sb-item {% if request.path == '/dashboard/' %}active{% endif %}"><span>📊</span> Dashboard</a>
+      <a href="{% url 'catalogo:productos' %}" class="sb-item {% if request.path == '/productos/' %}active{% endif %}"><span>📦</span> Inventario</a>
+      <a href="{% url 'catalogo:recetas' %}" class="sb-item {% if '/recetas/' in request.path %}active{% endif %}"><span>📖</span> Recetas</a>
+      <a href="{% url 'catalogo:materias_primas' %}" class="sb-item {% if '/materias-primas/' in request.path %}active{% endif %}"><span>🥣</span> Materias primas</a>
+      <a href="{% url 'finanzas:compras' %}" class="sb-item {% if '/compras/' in request.path %}active{% endif %}"><span>💸</span> Gastos</a>
+      <a href="{% url 'ventas:index' %}" class="sb-item {% if request.path == '/ventas/' %}active{% endif %}"><span>🛒</span> Ventas</a>
+    {% endif %}
+
+    <div class="sb-label">Comercial</div>
+    <a href="{% url 'catalogo:catalogo' %}" class="sb-item {% if request.path == '/catalogo/' %}active{% endif %}"><span>🍰</span> Catálogo</a>
+
+    {% if rol_sesion == "emprendedor" %}
+      <div class="sb-label">Administración</div>
+      <a href="{% url 'usuarios:index' %}" class="sb-item {% if request.path == '/usuarios/' %}active{% endif %}"><span>👥</span> Usuarios</a>
+      <a href="{% url 'usuarios:empleados' %}" class="sb-item {% if request.path == '/empleados/' %}active{% endif %}"><span>👷</span> Personal</a>
+      <a href="{% url 'reportes:index' %}" class="sb-item {% if request.path == '/reportes/' %}active{% endif %}"><span>📈</span> Reportes</a>
+      <a href="{% url 'finanzas:presupuestos' %}" class="sb-item {% if request.path == '/presupuestos/' %}active{% endif %}"><span>🎯</span> Presupuesto</a>
+      <a href="{% url 'finanzas:flujo_caja' %}" class="sb-item {% if request.path == '/flujo-caja/' %}active{% endif %}"><span>💵</span> Flujo de Caja</a>
+      <a href="{% url 'integraciones:index' %}" class="sb-item {% if request.path == '/integraciones/' %}active{% endif %}"><span>🔌</span> Integraciones</a>
+    {% endif %}
+  </aside>
+
+  <main class="main">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert {% if message.tags == 'error' %}alert-danger{% elif message.tags == 'success' %}alert-success{% else %}alert-info{% endif %}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

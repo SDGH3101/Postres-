@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{% if producto.receta_ingredientes.exists %}Editar receta{% else %}Crear receta{% endif %} - {{ producto.descripcion }}{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">📖 Receta de {{ producto.descripcion }}</div>
+  <div class="sec-sub">Define el rendimiento y los ingredientes. Al guardar se recalculan costo total, costo por porción y margen.</div>
+</div>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="producto" value="{{ producto.pk }}">
+
+  <div class="fcard">
+    <div class="card-title">Rendimiento de la receta</div>
+    <div class="fgrid c2">
+      <div class="fg">
+        <label for="{{ form.porciones.id_for_label }}">{{ form.porciones.label }}</label>
+        {{ form.porciones }}
+        {% for error in form.porciones.errors %}<span class="invalid-feedback">{{ error }}</span>{% endfor %}
+        <span class="field-help">¿Cuántas porciones rinde esta preparación? Se usa para calcular el costo por porción.</span>
+      </div>
+      <div class="fg">
+        <label>Producto</label>
+        <input type="text" value="{{ producto.descripcion }}" disabled>
+        <span class="field-help">Precio de venta: ${{ producto.precio|floatformat:0|intcomma }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="fcard">
+    <div class="card-hdr">
+      <div class="card-title">Ingredientes y cantidades</div>
+      <button type="button" class="btn-e" data-add-linea>➕ Agregar ingrediente</button>
+    </div>
+    {{ formset.management_form }}
+    {% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors }}</div>{% endif %}
+    <table class="tbl recipe-table">
+      <thead><tr><th>Materia prima</th><th>Cantidad (en su unidad)</th><th>Quitar</th></tr></thead>
+      <tbody id="lineas-body">
+        {% for linea in formset %}
+        <tr>
+          <td>
+            {{ linea.id }}
+            {{ linea.ingrediente }}
+            {% for error in linea.ingrediente.errors %}<span class="invalid-feedback">{{ error }}</span>{% endfor %}
+          </td>
+          <td>
+            {{ linea.cantidad }}
+            {% for error in linea.cantidad.errors %}<span class="invalid-feedback">{{ error }}</span>{% endfor %}
+          </td>
+          <td>{{ linea.DELETE }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="field-help">La cantidad se escribe en la unidad de la materia prima (g, kg, ml, L o und).</p>
+  </div>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button type="submit" class="btn-p">Guardar receta</button>
+    <a href="{% url 'catalogo:receta_detalle' producto.pk %}" class="btn-e" style="text-decoration:none">Cancelar</a>
+  </div>
+</form>
+
+<template id="linea-vacia">
+  <tr>
+    <td>{{ formset.empty_form.id }}{{ formset.empty_form.ingrediente }}</td>
+    <td>{{ formset.empty_form.cantidad }}</td>
+    <td>{{ formset.empty_form.DELETE }}</td>
+  </tr>
+</template>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const boton = document.querySelector("[data-add-linea]");
+    const cuerpo = document.getElementById("lineas-body");
+    const total = document.getElementById("id_lineas-TOTAL_FORMS");
+    const plantilla = document.getElementById("linea-vacia");
+    if (!boton || !cuerpo || !total || !plantilla) return;
+    boton.addEventListener("click", function () {
+      const indice = parseInt(total.value, 10);
+      cuerpo.insertAdjacentHTML("beforeend", plantilla.innerHTML.replace(/__prefix__/g, indice));
+      total.value = indice + 1;
+    });
+  });
+</script>
+{% endblock %}

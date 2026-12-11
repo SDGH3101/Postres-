@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Registrar ingreso{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">💵 Registrar ingreso</div>
+  <div class="sec-sub">El ingreso aumenta el saldo de caja de inmediato; las ventas ya lo hacen automáticamente</div>
+</div>
+
+<div class="form-layout">
+  <div>
+    <div class="fcard">
+      <div class="card-title">Datos del ingreso</div>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="fgrid c2">
+          {% for field in form %}
+          <div class="fg {% if field.name == 'concepto' %}full{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<span class="field-help">{{ field.help_text }}</span>{% endif %}
+            {% for error in field.errors %}<span class="invalid-feedback">{{ error }}</span>{% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn-p">Guardar ingreso</button>
+        <a href="{% url 'finanzas:flujo_caja' %}" class="btn-e" style="text-decoration:none;margin-left:8px">Ver flujo de caja</a>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr"><div class="card-title">Ingresos recientes</div><span class="chip">{{ ingresos_recientes|length }}</span></div>
+      <table class="tbl">
+        <thead><tr><th>Fecha</th><th>Concepto</th><th>Monto</th></tr></thead>
+        <tbody>
+          {% for ingreso in ingresos_recientes %}
+          <tr>
+            <td>{{ ingreso.fecha|date:"d/m/Y" }}</td>
+            <td>{{ ingreso.concepto|default:"Venta / ingreso automático" }}</td>
+            <td>${{ ingreso.monto|floatformat:0|intcomma }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="3" style="text-align:center;color:var(--muted)">Aún no hay ingresos registrados.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <aside class="fin-side">
+    <div class="fin-side-card">
+      <h4>💵 Saldo en caja</h4>
+      <div class="fin-big {% if saldo.saldo_caja >= 0 %}text-ok{% else %}text-danger{% endif %}">
+        ${{ saldo.saldo_caja|floatformat:0|intcomma }}
+      </div>
+      <div class="fin-mini">
+        <span>Ingresos: ${{ saldo.total_ingresos|floatformat:0|intcomma }}</span>
+        <span>Egresos: ${{ saldo.total_gastos|floatformat:0|intcomma }}</span>
+      </div>
+    </div>
+    <div class="fin-side-card">
+      <h4>💡 ¿Cuándo usarlo?</h4>
+      <ul class="category-list">
+        <li>Abonos de pedidos especiales.</li>
+        <li>Aportes de capital o préstamos.</li>
+        <li>Otros ingresos no registrados como venta.</li>
+      </ul>
+      <p class="field-help">Cada venta genera su propio ingreso automáticamente; no la dupliques aquí.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

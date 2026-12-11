@@ -1,0 +1,115 @@
+{% load humanize %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Reporte de ventas - Postres Mariangel</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Tahoma, sans-serif; color: #3d2b1f; font-size: 12px; margin: 0; padding: 28px; background: #fff; }
+    h1, h2, h3 { font-family: Georgia, 'Times New Roman', serif; margin: 0; }
+    .report-logo { font-family: Georgia, serif; font-size: 1.7rem; font-weight: 900; color: #3d1f0a; }
+    .report-logo em { color: #c8773a; font-style: normal; }
+    .hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #3d1f0a; padding-bottom: 12px; margin-bottom: 18px; }
+    .hdr .meta { text-align: right; color: #8a6a50; font-size: .78rem; line-height: 1.6; }
+    .filtros { background: #fdf8f2; border: 1px solid #e8d8c8; border-radius: 8px; padding: 10px 14px; margin-bottom: 18px; font-size: .8rem; }
+    .filtros strong { color: #7a3e1a; }
+    .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 18px; }
+    .kpi { border: 1px solid #e8d8c8; border-radius: 8px; padding: 10px; }
+    .kpi .v { font-family: Georgia, serif; font-size: 1.15rem; font-weight: 900; color: #7a3e1a; }
+    .kpi .l { color: #8a6a50; font-size: .68rem; text-transform: uppercase; letter-spacing: .5px; }
+    table { width: 100%; border-collapse: collapse; font-size: .78rem; margin-bottom: 18px; }
+    th { background: #3d1f0a; color: #fff; text-align: left; padding: 7px 8px; }
+    td { padding: 6px 8px; border-bottom: 1px solid #e8d8c8; }
+    tbody tr:nth-child(even) td { background: #fbf6f0; }
+    .total-row td { font-weight: 700; border-top: 2px solid #3d1f0a; background: #fdf8f2 !important; }
+    .foot { margin-top: 20px; padding-top: 10px; border-top: 1px solid #e8d8c8; color: #8a6a50; font-size: .7rem; display: flex; justify-content: space-between; }
+    .no-print { text-align: right; margin-bottom: 14px; }
+    .btn { background: #3d1f0a; color: #fff; border: none; padding: 9px 18px; border-radius: 7px; font-size: .82rem; cursor: pointer; }
+    @media print {
+      body { padding: 0; }
+      .no-print { display: none !important; }
+      th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      tbody tr:nth-child(even) td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <button class="btn" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
+  </div>
+
+  <div class="hdr">
+    <div>
+      <div class="report-logo">🍰 Postres<em>Mariangel</em></div>
+      <h2 style="margin-top:6px;font-size:1.2rem">Reporte de ventas</h2>
+    </div>
+    <div class="meta">
+      <div><strong>Periodo:</strong> {{ periodo|capfirst }}</div>
+      <div><strong>Rango:</strong> {{ rango_texto }}</div>
+      <div><strong>Generado:</strong> {{ generado_en|date:"d/m/Y H:i" }}</div>
+    </div>
+  </div>
+
+  <div class="filtros">
+    <strong>Filtros aplicados:</strong>
+    {% if filtros.fecha_inicio %}Desde {{ filtros.fecha_inicio|date:"d/m/Y" }}{% else %}Sin fecha inicial{% endif %}
+    · {% if filtros.fecha_fin %}Hasta {{ filtros.fecha_fin|date:"d/m/Y" }}{% else %}Sin fecha final{% endif %}
+    {% if filtros.categoria %} · Categoría: {{ filtros.categoria }}{% endif %}
+    {% if filtros.estado %} · Estado: {{ filtros.estado }}{% endif %}
+    {% if filtros.empleado %} · Empleado: {{ filtros.empleado }}{% endif %}
+    {% if filtros.cliente %} · Cliente: {{ filtros.cliente }}{% endif %}
+    {% if filtros.producto %} · Producto: {{ filtros.producto }}{% endif %}
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">${{ kpis.ingresos|floatformat:0|intcomma }}</div><div class="l">Ingresos</div></div>
+    <div class="kpi"><div class="v">${{ kpis.gastos|floatformat:0|intcomma }}</div><div class="l">Gastos</div></div>
+    <div class="kpi"><div class="v">${{ kpis.utilidad|floatformat:0|intcomma }}</div><div class="l">Utilidad</div></div>
+    <div class="kpi"><div class="v">{{ kpis.margen|floatformat:1 }}%</div><div class="l">Margen</div></div>
+    <div class="kpi"><div class="v">${{ kpis.ticket|floatformat:0|intcomma }}</div><div class="l">Ticket promedio</div></div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Fecha</th>
+        <th>Cliente</th>
+        <th>Empleado</th>
+        <th>Estado</th>
+        <th>Productos</th>
+        <th style="text-align:right">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for v in ventas %}
+      <tr>
+        <td>{{ v.id_venta }}</td>
+        <td>{{ v.fecha|date:"d/m/Y" }}</td>
+        <td>{{ v.cliente }}</td>
+        <td>{{ v.empleado }}</td>
+        <td>{{ v.estado }}</td>
+        <td>{{ v.productos }}</td>
+        <td style="text-align:right">${{ v.total|floatformat:0|intcomma }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" style="text-align:center;color:#8a6a50">No hay ventas para los filtros seleccionados.</td></tr>
+      {% endfor %}
+    </tbody>
+    {% if ventas %}
+    <tfoot>
+      <tr class="total-row">
+        <td colspan="6">Total de registros: {{ ventas|length }}</td>
+        <td style="text-align:right">${{ kpis.ingresos|floatformat:0|intcomma }}</td>
+      </tr>
+    </tfoot>
+    {% endif %}
+  </table>
+
+  <div class="foot">
+    <span>Postres Mariangel · Sistema de gestión</span>
+    <span>Documento generado automáticamente</span>
+  </div>
+</body>
+</html>

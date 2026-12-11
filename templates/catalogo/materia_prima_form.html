@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">🥣 {{ titulo }}</div>
+  <div class="sec-sub">El costo por gramo, mililitro o unidad se calcula automáticamente a partir del precio y la unidad</div>
+</div>
+
+<div class="fcard">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="fgrid c2">
+      {% for field in form %}
+      <div class="fg {% if field.name == 'descripcion' %}full{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<span class="field-help">{{ field.help_text }}</span>{% endif %}
+        {% for error in field.errors %}<span class="invalid-feedback">{{ error }}</span>{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn-p">Guardar materia prima</button>
+      <a href="{% url 'catalogo:materias_primas' %}" class="btn-e" style="text-decoration:none">Cancelar</a>
+      {% if ingrediente %}
+      <span class="field-help" style="margin-left:auto">Costo base actual: ${{ ingrediente.costo_por_unidad_base|floatformat:4 }}</span>
+      {% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

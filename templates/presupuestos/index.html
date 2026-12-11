@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Presupuestos - Postres Mariangel{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">🎯 Presupuestos</div>
+  <div class="sec-sub">El gasto real incluye gastos generales y gastos operativos / compras menores del periodo</div>
+</div>
+
+<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr)">
+  <div class="kpi"><div class="kpi-val">${{ saldo.total_ingresos|floatformat:0|intcomma }}</div><div class="kpi-lab">Ingresos acumulados</div></div>
+  <div class="kpi"><div class="kpi-val">${{ saldo.total_gastos|floatformat:0|intcomma }}</div><div class="kpi-lab">Egresos acumulados</div></div>
+  <div class="kpi"><div class="kpi-val {% if saldo.saldo_caja >= 0 %}neutral{% else %}danger{% endif %}">${{ saldo.saldo_caja|floatformat:0|intcomma }}</div><div class="kpi-lab">Saldo real de caja</div></div>
+</div>
+
+<div class="fcard">
+  <div class="card-title">Nuevo presupuesto</div>
+  <form method="post" novalidate style="display:flex;gap:14px;align-items:end;flex-wrap:wrap">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form %}
+    <div class="fg" style="margin:0;min-width:180px">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% for error in field.errors %}<span class="invalid-feedback">{{ error }}</span>{% endfor %}
+    </div>
+    {% endfor %}
+    <button type="submit" class="btn-p">Crear presupuesto</button>
+  </form>
+</div>
+
+{% for fila in presupuestos %}
+<div class="card">
+  <div class="card-hdr">
+    <div class="card-title">{{ fila.presupuesto.get_tipo_display }} · {{ fila.rango_inicio|date:"d/m/Y" }} — {{ fila.rango_fin|date:"d/m/Y" }}</div>
+    <span class="chip {% if fila.excedido %}chip-danger{% endif %}">{{ fila.porcentaje }}% usado</span>
+  </div>
+  <div class="progress" style="margin-bottom:16px"><span style="width:{% if fila.porcentaje > 100 %}100{% else %}{{ fila.porcentaje }}{% endif %}%"></span></div>
+  <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:0">
+    <div class="kpi"><div class="kpi-val">${{ fila.presupuesto.monto|floatformat:0|intcomma }}</div><div class="kpi-lab">Presupuesto fijo</div></div>
+    <div class="kpi"><div class="kpi-val">${{ fila.gasto_real|floatformat:0|intcomma }}</div><div class="kpi-lab">Gasto real</div></div>
+    <div class="kpi"><div class="kpi-val {% if fila.excedido %}danger{% else %}neutral{% endif %}">${{ fila.saldo_disponible|floatformat:0|intcomma }}</div><div class="kpi-lab">Saldo disponible</div></div>
+    <div class="kpi"><div class="kpi-val {% if fila.porcentaje > 100 %}danger{% else %}neutral{% endif %}">{{ fila.porcentaje }}%</div><div class="kpi-lab">Avance</div></div>
+  </div>
+  <div style="margin-top:14px">
+    <form action="{% url 'finanzas:presupuesto_delete' fila.presupuesto.pk %}" method="post" onsubmit="return confirm('¿Eliminar este presupuesto?');">
+      {% csrf_token %}<button type="submit" class="btn-d">Eliminar presupuesto</button>
+    </form>
+  </div>
+</div>
+{% empty %}
+<div class="card"><p style="color:var(--muted)">Aún no hay presupuestos activos. Crea el primero arriba.</p></div>
+{% endfor %}
+{% endblock %}

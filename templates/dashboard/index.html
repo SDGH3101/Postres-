@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Dashboard - Postres Mariangel{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">📊 Panel Principal</div>
+  <div class="sec-sub">Hola, {{ usuario_sesion.nombre }} · resumen general del negocio</div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-val">{{ total_productos }}</div><div class="kpi-lab">Productos</div></div>
+  <div class="kpi"><div class="kpi-val">{{ total_usuarios }}</div><div class="kpi-lab">Usuarios</div></div>
+  <div class="kpi"><div class="kpi-val">${{ total_ingresos|floatformat:0|intcomma }}</div><div class="kpi-lab">Ingresos</div></div>
+  <div class="kpi"><div class="kpi-val">${{ total_gastos|floatformat:0|intcomma }}</div><div class="kpi-lab">Gastos</div></div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-val {% if saldo >= 0 %}neutral{% else %}danger{% endif %}">${{ saldo|floatformat:0|intcomma }}</div><div class="kpi-lab">Saldo de caja</div></div>
+  <div class="kpi"><div class="kpi-val">{{ kpis.numero_ventas }}</div><div class="kpi-lab">Ventas registradas</div></div>
+  <div class="kpi"><div class="kpi-val">${{ kpis.ticket|floatformat:0|intcomma }}</div><div class="kpi-lab">Ticket promedio</div></div>
+  <div class="kpi"><div class="kpi-val">{{ kpis.margen|floatformat:1 }}%</div><div class="kpi-lab">Margen de ganancia</div></div>
+</div>
+
+{% if presupuestos %}
+<div class="budget-grid dashboard-budgets">
+  {% for fila in presupuestos %}
+  <div class="budget-card {% if fila.excedido %}is-over{% endif %}">
+    <div class="budget-card-top">
+      <div>
+        <div class="budget-tipo">Presupuesto {{ fila.presupuesto.get_tipo_display|lower }}</div>
+        <div class="budget-rango">{{ fila.rango_inicio|date:"d/m/Y" }} — {{ fila.rango_fin|date:"d/m/Y" }}</div>
+      </div>
+      <span class="chip {% if fila.excedido %}chip-danger{% endif %}">{{ fila.porcentaje }}%</span>
+    </div>
+    <div class="budget-monto">${{ fila.presupuesto.monto|floatformat:0|intcomma }}</div>
+    <div class="progress"><span style="width:{% if fila.porcentaje > 100 %}100{% else %}{{ fila.porcentaje }}{% endif %}%"></span></div>
+    <div class="budget-foot">
+      <span>Gastado: <strong>${{ fila.gasto_real|floatformat:0|intcomma }}</strong></span>
+      <span class="{% if fila.excedido %}text-danger{% else %}text-ok{% endif %}">
+        {% if fila.excedido %}Excedido por ${{ fila.saldo_disponible|floatformat:0|intcomma|cut:"-" }}
+        {% else %}Disponible: ${{ fila.disponible|floatformat:0|intcomma }}{% endif %}
+      </span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if stock_bajo or por_vencer or vencidos %}
+<div class="alert alert-danger">
+  ⚠️ Alertas de inventario: {{ stock_bajo }} producto(s) con stock bajo, {{ por_vencer }} por vencer y {{ vencidos }} vencido(s).
+  <a href="{% url 'catalogo:productos' %}?estado=bajo">Revisar inventario</a>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-hdr">
+    <div class="card-title">🛒 Últimas ventas</div>
+    <a href="{% url 'ventas:index' %}" class="chip">Ver todas</a>
+  </div>
+  <table class="tbl">
+    <thead><tr><th>#</th><th>Fecha</th><th>Empleado</th><th>Productos</th><th>Estado</th><th>Total</th></tr></thead>
+    <tbody>
+      {% for v in ventas_recientes %}
+      <tr>
+        <td><a href="{% url 'ventas:show' v.pk %}">{{ v.pk }}</a></td>
+        <td>{{ v.fecha|date:"d/m/Y" }}</td>
+        <td>{{ v.empleado.usuario.nombre }}</td>
+        <td>{{ v.resumen_productos }}</td>
+        <td><span class="pill {{ v.estado }}">{{ v.get_estado_display }}</span></td>
+        <td>${{ v.total|floatformat:0|intcomma }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" style="text-align:center;color:var(--muted)">Sin ventas recientes.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <div class="card-title">📈 Ventas por mes</div>
+  <table class="tbl">
+    <thead><tr><th>Mes</th><th>Ventas</th><th>Ingresos</th><th>Ticket prom.</th></tr></thead>
+    <tbody>
+      {% for m in ventas_mes %}
+      <tr>
+        <td>{{ m.mes_label }}</td>
+        <td>{{ m.total_ventas }}</td>
+        <td>${{ m.ingresos_mes|floatformat:0|intcomma }}</td>
+        <td>${{ m.ticket_promedio|floatformat:0|intcomma }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" style="text-align:center;color:var(--muted)">Sin ventas registradas.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <div class="card-title">🏆 Productos más vendidos</div>
+  <table class="tbl">
+    <thead><tr><th>Producto</th><th>Precio</th><th>Stock</th><th>Veces</th><th>Ingresos</th></tr></thead>
+    <tbody>
+      {% for p in mas_vendidos %}
+      <tr>
+        <td>{{ p.descripcion }}</td>
+        <td>${{ p.precio|floatformat:0|intcomma }}</td>
+        <td><span class="pill {{ p.estado_inventario }}">{{ p.stock }}</span></td>
+        <td>{{ p.veces }}</td>
+        <td>${{ p.ingresos_generados|default:0|floatformat:0|intcomma }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="text-align:center;color:var(--muted)">Sin productos vendidos.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

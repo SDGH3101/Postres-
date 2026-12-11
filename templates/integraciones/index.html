@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Integraciones - Postres Mariangel{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">🔌 Integraciones externas</div>
+  <div class="sec-sub">Notificaciones HTTP reales y bitácora de servicios consumidos con <code>requests</code></div>
+</div>
+
+<div class="insights-grid" style="grid-template-columns:1fr 1fr;">
+  <div class="bloque" style="margin:0">
+    <div class="card-title">📨 Enviar notificación</div>
+    <form method="post" action="{% url 'integraciones:notificar' %}">
+      {% csrf_token %}
+      <div class="fg">
+        <label for="canal">Canal</label>
+        <select id="canal" name="canal">
+          <option value="whatsapp">WhatsApp</option>
+          <option value="email">Correo electrónico</option>
+          <option value="sms">SMS</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label for="destinatario">Destinatario</label>
+        <input type="text" id="destinatario" name="destinatario" placeholder="Teléfono o correo" required>
+      </div>
+      <div class="fg">
+        <label for="mensaje">Mensaje</label>
+        <textarea id="mensaje" name="mensaje" rows="4" placeholder="Tu pedido está listo para entrega..." required></textarea>
+      </div>
+      <button type="submit" class="btn-p">Enviar notificación</button>
+    </form>
+    <p style="color:var(--muted);font-size:.76rem;margin-top:12px">
+      En modo <code>real</code> se hace un <code>POST</code> JSON a <code>NOTIFICACIONES_WEBHOOK_URL</code>
+      con timeout, <code>Content-Type: application/json</code> y, si se configura, token y firma HMAC.
+      El modo <code>simulado</code> solo se usa si se activa explícitamente con
+      <code>NOTIFICACIONES_MODO=simulado</code>.
+    </p>
+  </div>
+
+  <div class="bloque" style="margin:0">
+    <div class="card-title">⚙️ Estado de notificaciones</div>
+    <p style="color:var(--muted);font-size:.85rem;line-height:1.6;margin:0 0 8px">
+      Modo configurado: <strong>{{ notificaciones_modo }}</strong>
+    </p>
+    <p style="color:var(--muted);font-size:.85rem;line-height:1.6;margin:0 0 8px">
+      Webhook:
+      {% if webhook_configurado %}
+        <code>{{ webhook_host }}</code>
+      {% else %}
+        <strong>no configurado</strong>
+      {% endif %}
+    </p>
+    <p style="color:var(--muted);font-size:.8rem;line-height:1.6;margin:0">
+      Si el modo es <code>real</code> y no hay URL, el envío falla de forma controlada (HTTP 502)
+      y queda registrado como fallido; nunca se reporta éxito falso.
+    </p>
+  </div>
+</div>
+
+<div class="bloque">
+  <div class="card-title">📋 Bitácora de integraciones · {{ total_logs }} registro(s)</div>
+  <table class="tbl">
+    <thead>
+      <tr><th>Fecha</th><th>Servicio</th><th>Método</th><th>Estado</th><th>HTTP</th><th>Duración</th><th>Detalle</th></tr>
+    </thead>
+    <tbody>
+      {% for log in logs %}
+      <tr>
+        <td>{{ log.creado_en|date:"d/m/Y H:i" }}</td>
+        <td>{{ log.servicio }}</td>
+        <td>{{ log.metodo }}</td>
+        <td><span class="{% if log.estado == 'error' %}log-error{% else %}log-exito{% endif %}">{{ log.get_estado_display }}</span></td>
+        <td>{{ log.codigo_http|default:"—" }}</td>
+        <td>{{ log.duracion_ms }} ms</td>
+        <td title="{{ log.endpoint }}">{{ log.respuesta_resumen|default:log.error|truncatechars:80 }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" style="text-align:center;color:var(--muted)">Todavía no hay llamadas registradas.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="bloque">
+  <div class="card-title">📬 Notificaciones enviadas · {{ total_notificaciones }} registro(s)</div>
+  <table class="tbl">
+    <thead>
+      <tr><th>Fecha</th><th>Canal</th><th>Destinatario</th><th>Mensaje</th><th>Estado</th><th>Proveedor</th><th>Referencia</th></tr>
+    </thead>
+    <tbody>
+      {% for n in notificaciones %}
+      <tr>
+        <td>{{ n.creado_en|date:"d/m/Y H:i" }}</td>
+        <td>{{ n.get_canal_display }}</td>
+        <td>{{ n.destinatario }}</td>
+        <td>{{ n.mensaje|truncatechars:60 }}</td>
+        <td><span class="pill {% if n.estado == 'fallida' %}agotado{% elif n.estado == 'enviada' %}ok{% else %}bajo{% endif %}">{{ n.get_estado_display }}</span></td>
+        <td>{{ n.proveedor }}</td>
+        <td>{{ n.referencia }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" style="text-align:center;color:var(--muted)">Aún no se han enviado notificaciones.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Recetas - Postres Mariangel{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">📖 Recetas y costos</div>
+  <div class="sec-sub">Cada receta calcula el costo de producción, el costo por porción y el margen frente al precio de venta</div>
+</div>
+
+<div class="kpi-grid" style="grid-template-columns:repeat(4,1fr)">
+  <div class="kpi"><div class="kpi-val">{{ total_recetas }}</div><div class="kpi-lab">Productos con receta</div></div>
+  <div class="kpi"><div class="kpi-val">{{ productos|length }}</div><div class="kpi-lab">Productos visibles</div></div>
+  <div class="kpi"><div class="kpi-val">{{ insumos_bajos|length }}</div><div class="kpi-lab">Insumos con stock bajo</div></div>
+  <div class="kpi"><div class="kpi-val">{{ sin_receta|length }}</div><div class="kpi-lab">Productos sin receta</div></div>
+</div>
+
+<div style="margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap">
+  <a href="{% url 'catalogo:receta_create' %}" class="btn-p" style="text-decoration:none;">➕ Nueva receta</a>
+  <a href="{% url 'catalogo:materias_primas' %}" class="btn-e" style="text-decoration:none;">🥣 Materias primas</a>
+  <a href="{% url 'catalogo:productos' %}" class="btn-e" style="text-decoration:none;">📦 Inventario</a>
+</div>
+
+{% if insumos_bajos %}
+<div class="alert alert-danger">
+  ⚠️ Stock bajo de materias primas:
+  {% for insumo in insumos_bajos %}{{ insumo.nombre }} ({{ insumo.stock_actual }} {{ insumo.unidad }}){% if not forloop.last %}, {% endif %}{% endfor %}.
+  <a href="{% url 'catalogo:materias_primas' %}?estado=bajo">Revisar inventario de insumos</a>
+</div>
+{% endif %}
+
+<div class="card">
+  <form method="get" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+    <div class="fg" style="margin:0;min-width:280px">
+      <label>Buscar producto</label>
+      <input type="text" name="q" value="{{ q }}" placeholder="Nombre del postre o bebida">
+    </div>
+    <button type="submit" class="btn-p">Filtrar</button>
+    <a href="{% url 'catalogo:recetas' %}" class="btn-e" style="text-decoration:none">Limpiar</a>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-hdr"><div class="card-title">Recetas registradas</div><span class="chip">{{ productos|length }} producto(s)</span></div>
+  <table class="tbl">
+    <thead><tr><th>Producto</th><th>Porciones</th><th>Ingredientes</th><th>Costo receta</th><th>Costo/porción</th><th>Precio venta</th><th>Margen/porción</th><th>Acciones</th></tr></thead>
+    <tbody>
+      {% for p in productos %}
+      <tr>
+        <td>{{ p.descripcion }}<div class="field-help">{{ p.get_tipo_display }}{% if p.categoria %} · {{ p.categoria.nombre_categoria }}{% endif %}</div></td>
+        <td>{{ p.porciones }}</td>
+        <td>{% if p.num_ingredientes %}<span class="chip">{{ p.num_ingredientes }}</span>{% else %}<span class="text-muted">Sin receta</span>{% endif %}</td>
+        <td>${{ p.costo_receta|floatformat:0|intcomma }}</td>
+        <td>${{ p.costo_por_porcion|floatformat:0|intcomma }}</td>
+        <td>${{ p.precio|floatformat:0|intcomma }}</td>
+        <td class="{% if p.margen_por_porcion < 0 %}text-danger{% else %}text-ok{% endif %}">${{ p.margen_por_porcion|floatformat:0|intcomma }}</td>
+        <td class="actions">
+          <a href="{% url 'catalogo:receta_detalle' p.pk %}" class="btn-e">Ver</a>
+          <a href="{% url 'catalogo:receta_edit' p.pk %}" class="btn-e">Editar</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" style="text-align:center;color:var(--muted)">No hay productos con los filtros seleccionados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if sin_receta %}
+<div class="card">
+  <div class="card-hdr"><div class="card-title">Productos sin receta</div><span class="chip">{{ sin_receta|length }}</span></div>
+  <p class="field-help" style="margin-bottom:12px">Crea una receta para calcular su costo real y su margen.</p>
+  <div class="receta-chips">
+    {% for p in sin_receta %}
+    <a class="receta-chip" href="{% url 'catalogo:receta_create' %}?producto={{ p.pk }}">➕ {{ p.descripcion }}</a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

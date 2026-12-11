@@ -1,0 +1,67 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Postres Mariangel - Ingresar</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="auth-page">
+<div class="auth-card">
+  <div class="auth-brand-logo">🍰 Postres<em>Mariangel</em></div>
+  <p class="auth-sub">Sistema de Gestión · SENA 2026</p>
+
+  <div class="auth-tabs">
+    <a href="{% url 'usuarios:login' %}" class="auth-tab on">Iniciar sesión</a>
+    <a href="{% url 'usuarios:register' %}" class="auth-tab">Crear cuenta</a>
+  </div>
+
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="auth-head">
+    <h2>¡Bienvenido! 👋</h2>
+    <p>Accede con tu correo y contraseña</p>
+  </div>
+
+  <form method="post" action="{% url 'usuarios:login' %}">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="fg">
+      <label for="{{ form.username.id_for_label }}">Correo electrónico</label>
+      {{ form.username }}
+      {% for error in form.username.errors %}<span class="invalid-feedback">{{ error }}</span>{% endfor %}
+    </div>
+    <div class="fg">
+      <label for="{{ form.password.id_for_label }}">Contraseña</label>
+      <div class="pw-wrap">
+        {{ form.password }}
+        <button type="button" class="pw-toggle" onclick="togglePass('pass', this)" aria-label="Mostrar u ocultar contraseña">👁️</button>
+      </div>
+      {% for error in form.password.errors %}<span class="invalid-feedback">{{ error }}</span>{% endfor %}
+    </div>
+    <input type="hidden" name="next" value="{{ request.GET.next }}">
+    <div class="hint-box">
+      <strong>Usuarios de prueba:</strong><br>
+      👩‍🍳 laura@postres.com / password · Emprendedor<br>
+      👷 david@postres.com / password · Empleado<br>
+      👤 maria@email.com / password · Cliente
+    </div>
+    <button type="submit" class="btn-auth">Ingresar →</button>
+  </form>
+</div>
+<script>
+  function togglePass(id, btn) {
+    const input = document.getElementById(id);
+    if (!input) return;
+    if (input.type === 'password') { input.type = 'text'; btn.textContent = '🙈'; }
+    else { input.type = 'password'; btn.textContent = '👁️'; }
+  }
+</script>
+</body>
+</html>

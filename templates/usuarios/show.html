@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Usuario - {{ usuario.nombre }}{% endblock %}
+{% block content %}
+<div class="sec-hdr"><div class="sec-title">👤 {{ usuario.nombre }}</div><div class="sec-sub">Perfil de usuario</div></div>
+
+<div class="card">
+  <table class="tbl">
+    <tbody>
+      <tr><th style="width:220px">ID</th><td>{{ usuario.pk }}</td></tr>
+      <tr><th>Nombre</th><td>{{ usuario.nombre }}</td></tr>
+      <tr><th>Correo</th><td>{{ usuario.correo }}</td></tr>
+      <tr><th>Rol</th><td><span class="chip">{{ usuario.rol }}</span></td></tr>
+      <tr><th>Edad</th><td>{{ usuario.edad|default:"—" }}</td></tr>
+      <tr><th>Fecha de nacimiento</th><td>{{ usuario.fecha_nacimiento|date:"d/m/Y"|default:"—" }}</td></tr>
+      <tr><th>Fecha de registro</th><td>{{ usuario.registro|date:"d/m/Y" }}</td></tr>
+      <tr><th>Estado</th><td>{{ usuario.is_active|yesno:"Activo,Inactivo" }}</td></tr>
+    </tbody>
+  </table>
+</div>
+
+{% if usuario.empleado %}
+<div class="card">
+  <div class="card-title">👷 Perfil de empleado</div>
+  <table class="tbl">
+    <tbody>
+      <tr><th style="width:220px">Cargo</th><td>{{ usuario.empleado.cargo|default:"—" }}</td></tr>
+      <tr><th>Salario</th><td>${{ usuario.empleado.salario|floatformat:0 }}</td></tr>
+      <tr><th>Horas trabajadas</th><td>{{ usuario.empleado.horas_trabajadas }}</td></tr>
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if usuario.emprendedor %}
+<div class="card">
+  <div class="card-title">👩‍🍳 Perfil de emprendedor</div>
+  <p style="color:var(--muted)">{{ usuario.emprendedor.descripcion|default:"Sin descripción" }}</p>
+</div>
+{% endif %}
+
+<div style="display:flex;gap:8px">
+  {% if usuario.pk == usuario_sesion.pk %}<a href="{% url 'usuarios:edit' usuario.pk %}" class="btn-p" style="text-decoration:none">Editar perfil</a>{% endif %}
+  {% if es_emprendedor %}<a href="{% url 'usuarios:index' %}" class="btn-e" style="text-decoration:none">Volver a usuarios</a>{% else %}<a href="{% url 'core:dashboard' %}" class="btn-e" style="text-decoration:none">Volver al panel</a>{% endif %}
+</div>
+{% endblock %}

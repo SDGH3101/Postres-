@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Nuevo Gasto / Compra{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">➕ Nuevo Gasto / Compra</div>
+  <div class="sec-sub">Al guardar, el presupuesto fijo y el saldo de caja se descuentan automáticamente</div>
+</div>
+
+<div class="form-layout">
+  <div>
+    <div class="fcard">
+      <div class="card-hdr">
+        <div class="card-title">Gasto operativo / compra menor</div>
+        <span class="chip">Descuenta presupuesto y caja</span>
+      </div>
+      <p class="field-help" style="margin-bottom:14px">
+        Úsalo para insumos, domicilios, aseo, empaques o gastos menores del día a día.
+        No se pide un presupuesto manual: el sistema descuenta el presupuesto vigente.
+      </p>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="tipo" value="compra">
+        {% if compra_form.non_field_errors %}<div class="alert alert-danger">{{ compra_form.non_field_errors }}</div>{% endif %}
+        <div class="fgrid c2">
+          {% for field in compra_form %}
+          <div class="fg {% if field.name == 'descripcion' %}full{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<span class="field-help">{{ field.help_text }}</span>{% endif %}
+            {% for error in field.errors %}<span class="invalid-feedback">{{ error }}</span>{% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn-p">Guardar gasto operativo</button>
+      </form>
+    </div>
+
+    <div class="fcard">
+      <div class="card-title">Gasto general</div>
+      <p class="field-help" style="margin-bottom:14px">
+        Para nómina, servicios públicos, arriendo o compras grandes. También descuenta el
+        presupuesto vigente y la caja.
+      </p>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="tipo" value="gasto">
+        {% if gasto_form.non_field_errors %}<div class="alert alert-danger">{{ gasto_form.non_field_errors }}</div>{% endif %}
+        <div class="fgrid c2">
+          {% for field in gasto_form %}
+          <div class="fg {% if field.name == 'descripcion' %}full{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<span class="field-help">{{ field.help_text }}</span>{% endif %}
+            {% for error in field.errors %}<span class="invalid-feedback">{{ error }}</span>{% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn-p">Guardar gasto general</button>
+      </form>
+    </div>
+
+    <a href="{% url 'finanzas:compras' %}" class="btn-e" style="text-decoration:none">← Volver a gastos</a>
+  </div>
+
+  <aside class="fin-side">
+    <div class="fin-side-card">
+      <h4>💵 Saldo en caja</h4>
+      <div class="fin-big {% if saldo.saldo_caja >= 0 %}text-ok{% else %}text-danger{% endif %}">
+        ${{ saldo.saldo_caja|floatformat:0|intcomma }}
+      </div>
+      <div class="fin-mini">
+        <span>Ingresos: ${{ saldo.total_ingresos|floatformat:0|intcomma }}</span>
+        <span>Egresos: ${{ saldo.total_gastos|floatformat:0|intcomma }}</span>
+      </div>
+    </div>
+
+    <div class="fin-side-card">
+      <h4>🎯 Presupuesto vigente</h4>
+      {% for fila in presupuestos %}
+      <div class="budget-mini {% if fila.excedido %}is-over{% endif %}">
+        <div class="budget-mini-top">
+          <strong>{{ fila.presupuesto.get_tipo_display }}</strong>
+          <span>{{ fila.porcentaje }}%</span>
+        </div>
+        <div class="progress"><span style="width:{% if fila.porcentaje > 100 %}100{% else %}{{ fila.porcentaje }}{% endif %}%"></span></div>
+        <div class="fin-mini">
+          <span>Gastado: ${{ fila.gasto_real|floatformat:0|intcomma }}</span>
+          <span class="{% if fila.excedido %}text-danger{% else %}text-ok{% endif %}">
+            {% if fila.excedido %}Excedido{% else %}Disponible: ${{ fila.disponible|floatformat:0|intcomma }}{% endif %}
+          </span>
+        </div>
+      </div>
+      {% empty %}
+      <p class="field-help">No hay presupuestos activos. Crea uno en <a href="{% url 'finanzas:presupuestos' %}">Presupuestos</a>.</p>
+      {% endfor %}
+    </div>
+
+    <div class="fin-side-card">
+      <h4>🏷️ Categorías de gasto</h4>
+      <ul class="category-list">
+        {% for valor, etiqueta in categorias_gasto %}<li>{{ etiqueta }}</li>{% endfor %}
+      </ul>
+    </div>
+  </aside>
+</div>
+{% endblock %}

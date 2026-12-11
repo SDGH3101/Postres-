@@ -1,0 +1,46 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Postres Mariangel - Crear cuenta</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="auth-page">
+<div class="auth-card">
+  <div class="auth-brand-logo">🍰 Postres<em>Mariangel</em></div>
+  <p class="auth-sub">Sistema de Gestión · SENA 2026</p>
+
+  <div class="auth-tabs">
+    <a href="{% url 'usuarios:login' %}" class="auth-tab">Iniciar sesión</a>
+    <a href="{% url 'usuarios:register' %}" class="auth-tab on">Crear cuenta</a>
+  </div>
+
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="auth-head">
+    <h2>Crear cuenta 👤</h2>
+    <p>Regístrate como cliente para ver el catálogo</p>
+  </div>
+
+  <form method="post" action="{% url 'usuarios:register' %}">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form %}
+      <div class="fg">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}<span class="invalid-feedback">{{ error }}</span>{% endfor %}
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn-auth">Registrarme →</button>
+  </form>
+</div>
+</body>
+</html>

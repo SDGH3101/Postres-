@@ -1,0 +1,17 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>403 - Acceso denegado</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="auth-page">
+  <div class="auth-card" style="text-align:center">
+    <div style="font-size:3rem">🚫</div>
+    <h2 class="serif" style="color:var(--cacao)">Acceso denegado (403)</h2>
+    <p style="color:var(--muted);margin:12px 0 20px">No tienes permisos para acceder a esta sección.</p>
+    <a href="{% url 'core:dashboard' %}" class="btn-p" style="text-decoration:none">Volver al panel</a>
+  </div>
+</body>
+</html>

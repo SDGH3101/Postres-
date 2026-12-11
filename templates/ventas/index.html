@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Ventas - Postres Mariangel{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">🛒 Ventas</div>
+  <div class="sec-sub">Historial y registro de ventas multi-producto</div>
+</div>
+
+<div style="margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap">
+  <a href="{% url 'ventas:create' %}" class="btn-p" style="text-decoration:none;">➕ Nueva Venta</a>
+  <a href="{% url 'reportes:index' %}" class="btn-e" style="text-decoration:none;">📈 Ver reportes</a>
+</div>
+
+<div class="card">
+  <div class="card-title">🔎 Filtros</div>
+  <form method="get" style="display:flex;flex-wrap:wrap;gap:14px;align-items:end;">
+    <div class="fg" style="margin:0;min-width:150px">
+      <label>Desde</label><input type="date" name="fecha_inicio" value="{{ filtros.fecha_inicio }}">
+    </div>
+    <div class="fg" style="margin:0;min-width:150px">
+      <label>Hasta</label><input type="date" name="fecha_fin" value="{{ filtros.fecha_fin }}">
+    </div>
+    <div class="fg" style="margin:0;min-width:150px">
+      <label>Estado</label>
+      <select name="estado">
+        <option value="">Todos</option>
+        {% for valor, etiqueta in estados %}<option value="{{ valor }}" {% if filtros.estado == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="fg" style="margin:0;min-width:180px">
+      <label>Medio de pago</label>
+      <select name="medio_pago">
+        <option value="">Todos</option>
+        {% for valor, etiqueta in medios %}<option value="{{ valor }}" {% if filtros.medio_pago == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="fg" style="margin:0;min-width:180px">
+      <label>Empleado</label>
+      <select name="empleado">
+        <option value="">Todos</option>
+        {% for e in empleados %}<option value="{{ e.pk }}" {% if filtros.empleado == e.pk|stringformat:"s" %}selected{% endif %}>{{ e.usuario.nombre }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="fg" style="margin:0;min-width:180px">
+      <label>Buscar</label><input type="text" name="q" value="{{ filtros.q }}" placeholder="Producto o cliente">
+    </div>
+    <button type="submit" class="btn-p">Aplicar</button>
+    <a href="{% url 'ventas:index' %}" class="btn-e" style="text-decoration:none;">Limpiar</a>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-hdr">
+    <div class="card-title">Ventas registradas</div>
+    <span class="chip">{{ ventas|length }} ventas · ${{ total_filtrado|floatformat:0|intcomma }}</span>
+  </div>
+  <table class="tbl">
+    <thead><tr><th>#</th><th>Fecha</th><th>Empleado</th><th>Cliente</th><th>Productos</th><th>Medio</th><th>Estado</th><th>Total</th><th>Acciones</th></tr></thead>
+    <tbody>
+      {% for v in ventas %}
+      <tr>
+        <td><a href="{% url 'ventas:show' v.pk %}">{{ v.pk }}</a></td>
+        <td>{{ v.fecha|date:"d/m/Y" }}</td>
+        <td>{{ v.empleado.usuario.nombre }}</td>
+        <td>{{ v.nombre_cliente }}</td>
+        <td>{{ v.resumen_productos }}</td>
+        <td>{{ v.get_medio_pago_display }}</td>
+        <td><span class="pill {{ v.estado }}">{{ v.get_estado_display }}</span></td>
+        <td>${{ v.total|floatformat:0|intcomma }}</td>
+        <td class="actions">
+          <a href="{% url 'ventas:show' v.pk %}" class="btn-e">Ver</a>
+          <form action="{% url 'ventas:delete' v.pk %}" method="post" onsubmit="return confirm('¿Eliminar la venta? El stock será restaurado.');">
+            {% csrf_token %}<button type="submit" class="btn-d">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9" style="text-align:center;color:var(--muted)">No hay ventas con los filtros seleccionados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

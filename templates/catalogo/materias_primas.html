@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Materias primas - Postres Mariangel{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">🥣 Materias primas</div>
+  <div class="sec-sub">Inventario de insumos, costo por unidad base y alertas de stock bajo</div>
+</div>
+
+<div class="kpi-grid" style="grid-template-columns:repeat(4,1fr)">
+  <div class="kpi"><div class="kpi-val">{{ total_insumos }}</div><div class="kpi-lab">Materias primas</div></div>
+  <div class="kpi"><div class="kpi-val">{{ ingredientes|length }}</div><div class="kpi-lab">Visibles con filtros</div></div>
+  <div class="kpi"><div class="kpi-val {% if insumos_bajos %}danger{% else %}neutral{% endif %}">{{ insumos_bajos }}</div><div class="kpi-lab">Stock bajo</div></div>
+  <div class="kpi"><div class="kpi-val {% if insumos_agotados %}danger{% else %}neutral{% endif %}">{{ insumos_agotados }}</div><div class="kpi-lab">Agotados</div></div>
+</div>
+
+<div style="margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap">
+  <a href="{% url 'catalogo:materia_prima_create' %}" class="btn-p" style="text-decoration:none;">➕ Nueva materia prima</a>
+  <a href="{% url 'catalogo:recetas' %}" class="btn-e" style="text-decoration:none;">📖 Recetas</a>
+  <a href="{% url 'catalogo:productos' %}" class="btn-e" style="text-decoration:none;">📦 Inventario productos</a>
+</div>
+
+{% if insumos_bajos %}
+<div class="alert alert-danger">
+  ⚠️ Hay {{ insumos_bajos }} materia(s) prima(s) en o por debajo del stock mínimo. Revisa las compras de reposición.
+</div>
+{% endif %}
+
+<div class="card">
+  <form method="get" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+    <div class="fg" style="margin:0;min-width:260px">
+      <label>Buscar</label>
+      <input type="text" name="q" value="{{ q }}" placeholder="Nombre o especificaciones">
+    </div>
+    <div class="fg" style="margin:0;min-width:170px">
+      <label>Estado</label>
+      <select name="estado">
+        <option value="">Todos</option>
+        <option value="bajo" {% if estado == "bajo" %}selected{% endif %}>Stock bajo</option>
+        <option value="agotado" {% if estado == "agotado" %}selected{% endif %}>Agotado</option>
+        <option value="ok" {% if estado == "ok" %}selected{% endif %}>Stock suficiente</option>
+      </select>
+    </div>
+    <button type="submit" class="btn-p">Filtrar</button>
+    <a href="{% url 'catalogo:materias_primas' %}" class="btn-e" style="text-decoration:none">Limpiar</a>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-hdr"><div class="card-title">Inventario de insumos</div><span class="chip">{{ ingredientes|length }}</span></div>
+  <table class="tbl">
+    <thead><tr><th>Materia prima</th><th>Unidad</th><th>Stock actual</th><th>Stock mínimo</th><th>Precio de compra</th><th>Costo por unidad base</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>
+      {% for i in ingredientes %}
+      <tr>
+        <td>
+          {{ i.nombre }}
+          {% if i.descripcion %}<div class="field-help">{{ i.descripcion }}</div>{% endif %}
+        </td>
+        <td>{{ i.get_unidad_display }}</td>
+        <td>{{ i.stock_actual }} {{ i.unidad }}</td>
+        <td>{{ i.stock_minimo }} {{ i.unidad }}</td>
+        <td>${{ i.precio_unitario|floatformat:0|intcomma }}</td>
+        <td>${{ i.costo_por_unidad_base|floatformat:4|intcomma }}</td>
+        <td><span class="pill {{ i.estado_stock }}">{{ i.estado_stock }}</span></td>
+        <td class="actions">
+          <a href="{% url 'catalogo:materia_prima_edit' i.pk %}" class="btn-e">Editar</a>
+          <form action="{% url 'catalogo:materia_prima_delete' i.pk %}" method="post" onsubmit="return confirm('¿Eliminar esta materia prima?');">
+            {% csrf_token %}<button type="submit" class="btn-d">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" style="text-align:center;color:var(--muted)">No hay materias primas registradas. Crea la primera con el botón de arriba.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

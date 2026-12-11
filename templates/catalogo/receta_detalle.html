@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Receta - {{ producto.descripcion }}{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">📖 {{ producto.descripcion }}</div>
+  <div class="sec-sub">Receta, costo de producción y margen por porción</div>
+</div>
+
+<div class="kpi-grid" style="grid-template-columns:repeat(5,1fr)">
+  <div class="kpi"><div class="kpi-val">{{ producto.porciones }}</div><div class="kpi-lab">Porciones</div></div>
+  <div class="kpi"><div class="kpi-val">{{ lineas|length }}</div><div class="kpi-lab">Ingredientes</div></div>
+  <div class="kpi"><div class="kpi-val">${{ producto.costo_receta|floatformat:0|intcomma }}</div><div class="kpi-lab">Costo total receta</div></div>
+  <div class="kpi"><div class="kpi-val">${{ producto.costo_por_porcion|floatformat:0|intcomma }}</div><div class="kpi-lab">Costo por porción</div></div>
+  <div class="kpi"><div class="kpi-val {% if producto.margen_por_porcion < 0 %}danger{% else %}neutral{% endif %}">${{ producto.margen_por_porcion|floatformat:0|intcomma }}</div><div class="kpi-lab">Margen por porción</div></div>
+</div>
+
+<div class="card">
+  <div class="card-hdr">
+    <div class="card-title">Ingredientes de la receta</div>
+    <span class="chip">Precio de venta: ${{ producto.precio|floatformat:0|intcomma }}</span>
+  </div>
+  <table class="tbl">
+    <thead><tr><th>Materia prima</th><th>Cantidad</th><th>Unidad</th><th>Costo unitario base</th><th>Costo de la línea</th></tr></thead>
+    <tbody>
+      {% for linea in lineas %}
+      <tr>
+        <td>{{ linea.ingrediente.nombre }}</td>
+        <td>{{ linea.cantidad }}</td>
+        <td>{{ linea.ingrediente.get_unidad_display }}</td>
+        <td>${{ linea.ingrediente.costo_por_unidad_base|floatformat:4|intcomma }}</td>
+        <td>${{ linea.costo_linea|floatformat:0|intcomma }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="text-align:center;color:var(--muted)">Este producto aún no tiene ingredientes en su receta.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <div class="card-title">Aporte nutricional estimado</div>
+  <table class="tbl">
+    <thead><tr><th>Nutriente</th><th>Total receta</th><th>Por porción</th></tr></thead>
+    <tbody>
+      <tr><td>Calorías (kcal)</td><td>{{ nutricion.totales.calorias|floatformat:2|intcomma }}</td><td>{{ nutricion.por_porcion.calorias|floatformat:2|intcomma }}</td></tr>
+      <tr><td>Azúcares (g)</td><td>{{ nutricion.totales.azucares|floatformat:2|intcomma }}</td><td>{{ nutricion.por_porcion.azucares|floatformat:2|intcomma }}</td></tr>
+      <tr><td>Grasas (g)</td><td>{{ nutricion.totales.grasas|floatformat:2|intcomma }}</td><td>{{ nutricion.por_porcion.grasas|floatformat:2|intcomma }}</td></tr>
+      <tr><td>Carbohidratos (g)</td><td>{{ nutricion.totales.carbohidratos|floatformat:2|intcomma }}</td><td>{{ nutricion.por_porcion.carbohidratos|floatformat:2|intcomma }}</td></tr>
+      <tr><td>Proteínas (g)</td><td>{{ nutricion.totales.proteinas|floatformat:2|intcomma }}</td><td>{{ nutricion.por_porcion.proteinas|floatformat:2|intcomma }}</td></tr>
+    </tbody>
+  </table>
+  <p class="field-help">Los valores se calculan con la tabla nutricional de cada materia prima (por 100 g / ml / unidad).</p>
+</div>
+
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+  <a href="{% url 'catalogo:receta_edit' producto.pk %}" class="btn-p" style="text-decoration:none">✏️ Editar receta</a>
+  <a href="{% url 'catalogo:recetas' %}" class="btn-e" style="text-decoration:none">Volver a recetas</a>
+  <a href="{% url 'catalogo:producto_show' producto.pk %}" class="btn-e" style="text-decoration:none">Ver producto</a>
+</div>
+{% endblock %}

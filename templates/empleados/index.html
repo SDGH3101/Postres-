@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Personal - Postres Mariangel{% endblock %}
+{% block content %}
+<div class="sec-hdr"><div class="sec-title">👷 Personal</div><div class="sec-sub">Empleados, cargos y rendimiento</div></div>
+
+<div style="margin-bottom:16px"><a href="{% url 'usuarios:empleado_create' %}" class="btn-p" style="text-decoration:none">➕ Nuevo Empleado</a></div>
+
+<div class="card">
+  <div class="card-hdr"><div class="card-title">Empleados registrados</div><span class="chip">{{ empleados|length }}</span></div>
+  <table class="tbl">
+    <thead><tr><th>ID</th><th>Nombre</th><th>Cargo</th><th>Salario</th><th>Horas</th><th>Ventas</th><th>Ingresos generados</th><th>Acciones</th></tr></thead>
+    <tbody>
+      {% for e in empleados %}
+      <tr>
+        <td>{{ e.pk }}</td>
+        <td>{{ e.usuario.nombre }}</td>
+        <td>{{ e.cargo|default:"—" }}</td>
+        <td>${{ e.salario|floatformat:0|intcomma }}</td>
+        <td>{{ e.horas_trabajadas }}</td>
+        <td>{{ e.total_ventas }}</td>
+        <td>${{ e.ingresos_generados|default:0|floatformat:0|intcomma }}</td>
+        <td class="actions">
+          <a href="{% url 'usuarios:empleado_show' e.pk %}" class="btn-e">Ver</a>
+          <a href="{% url 'usuarios:empleado_edit' e.pk %}" class="btn-e">Editar</a>
+          <form action="{% url 'usuarios:empleado_delete' e.pk %}" method="post" onsubmit="return confirm('¿Eliminar este empleado?');">
+            {% csrf_token %}<button type="submit" class="btn-d">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" style="text-align:center;color:var(--muted)">Sin empleados registrados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

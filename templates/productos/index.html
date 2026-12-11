@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Inventario - Postres Mariangel{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">📦 Inventario</div>
+  <div class="sec-sub">Gestión de productos, stock y caducidad</div>
+</div>
+
+<div style="margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap">
+  <a href="{% url 'catalogo:producto_create' %}" class="btn-p" style="text-decoration:none;">➕ Nuevo Producto</a>
+  <a href="{% url 'catalogo:producto_importar' %}" class="btn-e" style="text-decoration:none;">📥 Carga masiva CSV</a>
+  <a href="{% url 'catalogo:recetas' %}" class="btn-e" style="text-decoration:none;">📖 Recetas</a>
+  <a href="{% url 'catalogo:materias_primas' %}" class="btn-e" style="text-decoration:none;">🥣 Materias primas</a>
+  {% if es_emprendedor %}<a href="{% url 'catalogo:categorias' %}" class="btn-e" style="text-decoration:none;">🏷️ Categorías</a>{% endif %}
+</div>
+
+{% if insumos_bajos %}
+<div class="alert alert-danger">
+  ⚠️ {{ insumos_bajos }} materia(s) prima(s) con stock bajo.
+  <a href="{% url 'catalogo:materias_primas' %}?estado=bajo">Revisar materias primas</a>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-title">🔎 Filtros</div>
+  <form method="get" style="display:flex;flex-wrap:wrap;gap:14px;align-items:end;">
+    <div class="fg" style="margin:0;min-width:220px">
+      <label>Buscar</label>
+      <input type="text" name="q" value="{{ filtros.q }}" placeholder="Nombre del producto">
+    </div>
+    <div class="fg" style="margin:0;min-width:150px">
+      <label>Tipo</label>
+      <select name="tipo">
+        <option value="">Todos</option>
+        {% for valor, etiqueta in tipos %}
+          <option value="{{ valor }}" {% if filtros.tipo == valor %}selected{% endif %}>{{ etiqueta }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="fg" style="margin:0;min-width:180px">
+      <label>Categoría</label>
+      <select name="categoria">
+        <option value="">Todas</option>
+        {% for c in categorias %}
+          <option value="{{ c.pk }}" {% if filtros.categoria == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.nombre_categoria }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="fg" style="margin:0;min-width:160px">
+      <label>Estado</label>
+      <select name="estado">
+        <option value="">Todos</option>
+        <option value="bajo" {% if filtros.estado == "bajo" %}selected{% endif %}>Stock bajo</option>
+        <option value="agotado" {% if filtros.estado == "agotado" %}selected{% endif %}>Agotado</option>
+        <option value="por_vencer" {% if filtros.estado == "por_vencer" %}selected{% endif %}>Por vencer</option>
+        <option value="vencido" {% if filtros.estado == "vencido" %}selected{% endif %}>Vencido</option>
+      </select>
+    </div>
+    <button type="submit" class="btn-p">Aplicar</button>
+    <a href="{% url 'catalogo:productos' %}" class="btn-e" style="text-decoration:none;">Limpiar</a>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-hdr">
+    <div class="card-title">Productos registrados</div>
+    <span class="chip">{{ productos|length }} producto(s)</span>
+  </div>
+  <table class="tbl">
+    <thead><tr><th>Imagen</th><th>ID</th><th>Descripción</th><th>Tipo</th><th>Categoría</th><th>Precio</th><th>Costo/porción</th><th>Margen</th><th>Stock</th><th>Caducidad</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>
+      {% for p in productos %}
+      <tr>
+        <td>{% include "includes/producto_imagen.html" with producto=p %}</td>
+        <td>{{ p.pk }}</td>
+        <td>{{ p.descripcion }}</td>
+        <td>{{ p.get_tipo_display }}</td>
+        <td>{% if p.categoria %}<span class="chip">{{ p.categoria.nombre_categoria }}</span>{% else %}—{% endif %}</td>
+        <td>${{ p.precio|floatformat:0|intcomma }}</td>
+        <td>${{ p.costo_por_porcion|floatformat:0|intcomma }}</td>
+        <td class="{% if p.margen_por_porcion < 0 %}text-danger{% else %}text-ok{% endif %}">${{ p.margen_por_porcion|floatformat:0|intcomma }}</td>
+        <td>{{ p.stock }}</td>
+        <td>{{ p.fecha_caducidad|date:"d/m/Y"|default:"—" }}</td>
+        <td><span class="pill {{ p.estado_inventario }}">{{ p.estado_inventario }}</span></td>
+        <td class="actions">
+          <a href="{% url 'catalogo:producto_show' p.pk %}" class="btn-e">Ver</a>
+          <a href="{% url 'catalogo:producto_edit' p.pk %}" class="btn-e">Editar</a>
+          <a href="{% url 'catalogo:receta_edit' p.pk %}" class="btn-e">Receta</a>
+          <form action="{% url 'catalogo:producto_delete' p.pk %}" method="post" style="display:inline" onsubmit="return confirm('¿Eliminar este producto?');">
+            {% csrf_token %}
+            <button type="submit" class="btn-d">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="12" style="text-align:center;color:var(--muted)">No hay productos con los filtros seleccionados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

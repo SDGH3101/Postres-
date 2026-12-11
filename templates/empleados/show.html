@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Empleado - {{ r.empleado.usuario.nombre }}{% endblock %}
+{% block content %}
+<div class="sec-hdr"><div class="sec-title">👷 {{ r.empleado.usuario.nombre }}</div><div class="sec-sub">{{ r.empleado.cargo|default:"Sin cargo" }}</div></div>
+
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-val">{{ r.total_ventas }}</div><div class="kpi-lab">Ventas realizadas</div></div>
+  <div class="kpi"><div class="kpi-val">${{ r.ingresos|floatformat:0|intcomma }}</div><div class="kpi-lab">Ingresos generados</div></div>
+  <div class="kpi"><div class="kpi-val">${{ r.promedio_venta|floatformat:0|intcomma }}</div><div class="kpi-lab">Ticket promedio</div></div>
+  <div class="kpi"><div class="kpi-val">{{ r.ratio }}</div><div class="kpi-lab">Ingresos / salario</div></div>
+</div>
+
+<div class="card">
+  <table class="tbl">
+    <tbody>
+      <tr><th style="width:220px">Correo</th><td>{{ r.empleado.usuario.correo }}</td></tr>
+      <tr><th>Cargo</th><td>{{ r.empleado.cargo|default:"—" }}</td></tr>
+      <tr><th>Salario</th><td>${{ r.empleado.salario|floatformat:0|intcomma }}</td></tr>
+      <tr><th>Horas trabajadas</th><td>{{ r.empleado.horas_trabajadas }}</td></tr>
+      <tr><th>Días en la empresa</th><td>{{ r.dias_empresa }}</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div style="display:flex;gap:8px">
+  <a href="{% url 'usuarios:empleado_edit' r.empleado.pk %}" class="btn-p" style="text-decoration:none">Editar</a>
+  <a href="{% url 'usuarios:empleados' %}" class="btn-e" style="text-decoration:none">Volver al personal</a>
+</div>
+{% endblock %}

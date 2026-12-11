@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Editar Producto{% endblock %}
+{% block content %}
+<div class="sec-hdr"><div class="sec-title">✏️ Editar Producto</div><div class="sec-sub">{{ producto.descripcion }}</div></div>
+<div class="fcard">
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="fgrid c2">
+      {% for field in form %}
+      {% if field.name == "imagen" %}
+      <div class="fg image-field full">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        <div class="image-editor">
+          <span class="prod-thumb img-preview {% if producto.imagen_principal.url %}has-image{% else %}is-placeholder{% endif %}"
+                data-imagen-preview data-placeholder="📷" data-url="{{ producto.imagen_principal.url|default:'' }}">
+            {% if producto.imagen_principal.url %}
+              <img src="{{ producto.imagen_principal.url }}" alt="Imagen actual de {{ producto.descripcion }}">
+            {% else %}
+              <span aria-hidden="true">📷</span>
+            {% endif %}
+          </span>
+          <div class="image-controls">
+            {{ field }}
+            {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+            {% if producto.imagen_principal %}Deja el archivo vacío para conservar la imagen actual.{% endif %}
+            {% for error in field.errors %}<span class="invalid-feedback">{{ error }}</span>{% endfor %}
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="fg">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}<span class="invalid-feedback">{{ error }}</span>{% endfor %}
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn-p">Actualizar Producto</button>
+      <a href="{% url 'catalogo:productos' %}" class="link-muted">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/producto-imagen.js' %}"></script>{% endblock %}

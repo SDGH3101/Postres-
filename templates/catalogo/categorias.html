@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Categorías - Postres Mariangel{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">🏷️ Categorías</div>
+  <div class="sec-sub">Organiza el catálogo por categorías</div>
+</div>
+
+<div class="fcard">
+  <div class="card-title">Nueva categoría</div>
+  <form method="post" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+    {% csrf_token %}
+    <div class="fg" style="margin:0;min-width:260px">
+      <label for="{{ form.nombre_categoria.id_for_label }}">{{ form.nombre_categoria.label }}</label>
+      {{ form.nombre_categoria }}
+      {% for error in form.nombre_categoria.errors %}<span class="invalid-feedback">{{ error }}</span>{% endfor %}
+    </div>
+    <button type="submit" class="btn-p">Crear categoría</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-hdr"><div class="card-title">Categorías registradas</div><span class="chip">{{ categorias|length }}</span></div>
+  <table class="tbl">
+    <thead><tr><th>ID</th><th>Nombre</th><th>Productos</th><th>Acciones</th></tr></thead>
+    <tbody>
+      {% for c in categorias %}
+      <tr>
+        <td>{{ c.pk }}</td>
+        <td>{{ c.nombre_categoria }}</td>
+        <td>{{ c.productos.count }}</td>
+        <td class="actions">
+          <form action="{% url 'catalogo:categoria_delete' c.pk %}" method="post" onsubmit="return confirm('¿Eliminar la categoría? Los productos quedarán sin categoría.');">
+            {% csrf_token %}
+            <button type="submit" class="btn-d">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" style="text-align:center;color:var(--muted)">Sin categorías registradas.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

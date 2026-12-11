@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Catálogo - Postres Mariangel{% endblock %}
+{% block extra_head %}
+<style>
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;}
+.cat-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.05);}
+.cat-emoji{font-size:2.6rem;margin-bottom:8px;}
+.cat-card h3{color:var(--cacao);font-size:1rem;margin-bottom:6px;}
+.cat-card .tipo{color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+.cat-card .precio{color:var(--brand);font-weight:700;font-size:1.1rem;}
+.cat-card .stock{color:var(--muted);font-size:.78rem;margin-top:4px;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">🍰 Catálogo de Productos</div>
+  <div class="sec-sub">Nuestras delicias disponibles</div>
+</div>
+
+<div class="card">
+  <form method="get" style="display:flex;flex-wrap:wrap;gap:14px;align-items:end;">
+    <div class="fg" style="margin:0;min-width:240px">
+      <label>Buscar</label>
+      <input type="text" name="q" value="{{ q }}" placeholder="Nombre del producto">
+    </div>
+    <div class="fg" style="margin:0;min-width:200px">
+      <label>Categoría</label>
+      <select name="categoria">
+        <option value="">Todas</option>
+        {% for c in categorias %}
+          <option value="{{ c.pk }}" {% if categoria == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.nombre_categoria }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn-p">Filtrar</button>
+    <a href="{% url 'catalogo:catalogo' %}" class="btn-e" style="text-decoration:none;">Limpiar</a>
+  </form>
+</div>
+
+<div class="cat-grid">
+  {% for p in productos %}
+  <div class="cat-card">
+    {% include "includes/producto_imagen.html" with producto=p clase="cat-thumb" %}
+    <h3>{{ p.descripcion }}</h3>
+    <div class="tipo">{{ p.get_tipo_display }}{% if p.categoria %} · {{ p.categoria.nombre_categoria }}{% endif %}</div>
+    <div class="precio">${{ p.precio|floatformat:0|intcomma }}</div>
+    <div class="stock">Stock: {{ p.stock }}{% if not p.disponible_para_venta %} · No disponible{% endif %}</div>
+  </div>
+  {% empty %}
+  <p style="color:var(--muted)">No se encontraron productos.</p>
+  {% endfor %}
+</div>
+{% endblock %}

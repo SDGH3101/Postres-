@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Mi cuenta - Postres Mariangel{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">🍰 Hola, {{ usuario_sesion.nombre }}</div>
+  <div class="sec-sub">Explora el catálogo y consulta tus compras</div>
+</div>
+
+<div class="kpi-grid" style="grid-template-columns:repeat(2,1fr)">
+  <div class="kpi"><div class="kpi-val">{{ numero_compras }}</div><div class="kpi-lab">Compras realizadas</div></div>
+  <div class="kpi"><div class="kpi-val">${{ total_comprado|floatformat:0|intcomma }}</div><div class="kpi-lab">Total comprado</div></div>
+</div>
+
+<div class="sec-hdr"><div class="sec-title" style="font-size:1.2rem">🍰 Catálogo disponible</div></div>
+<div class="cat-grid">
+  {% for p in productos %}
+  <div class="cat-card">
+    {% include "includes/producto_imagen.html" with producto=p clase="cat-thumb" %}
+    <h3>{{ p.descripcion }}</h3>
+    <div class="tipo">{{ p.get_tipo_display }}{% if p.categoria %} · {{ p.categoria.nombre_categoria }}{% endif %}</div>
+    <div class="precio">${{ p.precio|floatformat:0|intcomma }}</div>
+    <div class="stock">Stock: {{ p.stock }}</div>
+  </div>
+  {% empty %}
+  <p style="color:var(--muted)">No hay productos disponibles por ahora.</p>
+  {% endfor %}
+</div>
+
+<div class="card" style="margin-top:22px">
+  <div class="card-title">🧾 Mis compras</div>
+  <table class="tbl">
+    <thead><tr><th>#</th><th>Fecha</th><th>Productos</th><th>Estado</th><th>Total</th></tr></thead>
+    <tbody>
+      {% for v in compras %}
+      <tr>
+        <td>{{ v.pk }}</td>
+        <td>{{ v.fecha|date:"d/m/Y" }}</td>
+        <td>{{ v.resumen_productos }}</td>
+        <td><span class="pill {{ v.estado }}">{{ v.get_estado_display }}</span></td>
+        <td>${{ v.total|floatformat:0|intcomma }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="text-align:center;color:var(--muted)">Aún no tienes compras registradas.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

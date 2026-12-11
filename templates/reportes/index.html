@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Tablero Estratégico - Postres Mariangel{% endblock %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">📊 Tablero Estratégico</div>
+  <div class="sec-sub">Indicadores para la toma de decisiones · {{ rango_texto }}</div>
+</div>
+
+<div class="menu-periodo">
+  {% for p in "diario,semanal,mensual,anual"|slice:":0" %}{% endfor %}
+  <a href="?periodo=diario" class="{% if periodo == 'diario' %}on{% endif %}">Diario</a>
+  <a href="?periodo=semanal" class="{% if periodo == 'semanal' %}on{% endif %}">Semanal</a>
+  <a href="?periodo=mensual" class="{% if periodo == 'mensual' %}on{% endif %}">Mensual</a>
+  <a href="?periodo=anual" class="{% if periodo == 'anual' %}on{% endif %}">Anual</a>
+  <span style="flex:1"></span>
+  <a href="{% url 'reportes:imprimir' %}?{{ request.GET.urlencode }}" target="_blank" class="btn-e" style="text-decoration:none">🖨️ Imprimir</a>
+  <a href="{% url 'reportes:csv' %}?{{ request.GET.urlencode }}" class="btn-e" style="text-decoration:none">📄 CSV</a>
+  <a href="{% url 'reportes:excel' %}?{{ request.GET.urlencode }}" class="btn-e" style="text-decoration:none">📊 Excel</a>
+</div>
+
+<div class="bloque">
+  <div class="card-title">🎛️ Filtros multicriterio</div>
+  <form method="get" action="{% url 'reportes:index' %}" style="display:flex;flex-wrap:wrap;gap:14px;align-items:end;">
+    <input type="hidden" name="periodo" value="{{ periodo }}">
+    {% for field in form %}
+      {% if field.name != "periodo" %}
+      <div class="fg" style="margin:0;min-width:150px">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+      </div>
+      {% endif %}
+    {% endfor %}
+    <button type="submit" class="btn-p">Aplicar</button>
+    <a href="{% url 'reportes:index' %}?periodo={{ periodo }}" class="btn-e" style="text-decoration:none;">Limpiar filtros</a>
+  </form>
+  {% if form.errors %}<div class="alert alert-danger" style="margin-top:12px">{{ form.errors }}</div>{% endif %}
+</div>
+
+<div class="kpi-grid kpi5">
+  <div class="kpi"><div class="kpi-val">${{ kpis.ingresos|floatformat:0|intcomma }}</div><div class="kpi-lab">💵 Ingresos totales</div></div>
+  <div class="kpi"><div class="kpi-val">${{ kpis.gastos|floatformat:0|intcomma }}</div><div class="kpi-lab">💸 Gastos totales</div></div>
+  <div class="kpi"><div class="kpi-val {% if kpis.utilidad >= 0 %}neutral{% else %}danger{% endif %}">${{ kpis.utilidad|floatformat:0|intcomma }}</div><div class="kpi-lab">🧮 Utilidad neta</div></div>
+  <div class="kpi"><div class="kpi-val">{{ kpis.margen|floatformat:1 }}%</div><div class="kpi-lab">📈 Margen de ganancia</div></div>
+  <div class="kpi"><div class="kpi-val">${{ kpis.ticket|floatformat:0|intcomma }}</div><div class="kpi-lab">🧾 Ticket promedio</div></div>
+</div>
+
+<div class="charts-wrap">
+  <div class="bloque" style="margin:0">
+    <div class="card-title">📈 Evolución de ventas</div>
+    <div class="chart-box"><canvas id="chartEvolucion"></canvas></div>
+  </div>
+  <div class="bloque" style="margin:0">
+    <div class="card-title">🥧 Productos más populares (ingresos)</div>
+    <div class="chart-box"><canvas id="chartTop"></canvas></div>
+  </div>
+</div>
+
+<div class="insights-grid">
+  <div class="bloque" style="margin:0">
+    <div class="card-title">👷 Ventas por empleado</div>
+    <table class="tbl">
+      <thead><tr><th>Empleado</th><th>Ventas</th><th>Ingresos</th></tr></thead>
+      <tbody>
+        {% for e in ventas_por_empleado %}
+        <tr><td>{{ e.empleado }} ({{ e.cargo|default:"—" }})</td><td>{{ e.total_ventas }}</td><td>${{ e.ingresos|floatformat:0|intcomma }}</td></tr>
+        {% empty %}
+        <tr><td colspan="3" style="text-align:center;color:var(--muted)">Sin empleados registrados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="bloque" style="margin:0">
+    <div class="card-title">🚫 Productos sin rotación</div>
+    <table class="tbl">
+      <thead><tr><th>Producto</th><th>Precio</th><th>Stock</th></tr></thead>
+      <tbody>
+        {% for p in productos_sin_rotacion %}
+        <tr><td>{{ p.descripcion }}</td><td>${{ p.precio|floatformat:0|intcomma }}</td><td><span class="pill {{ p.estado_inventario }}">{{ p.stock }}</span></td></tr>
+        {% empty %}
+        <tr><td colspan="3" style="text-align:center;color:var(--muted)">Todos los productos tienen rotación.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="bloque" style="margin:0">
+    <div class="card-title">🏆 Top 5 productos (para asegurar stock)</div>
+    <table class="tbl">
+      <thead><tr><th>Producto</th><th>Vendidos</th><th>Ingresos</th><th>Stock</th></tr></thead>
+      <tbody>
+        {% for p in productos_mas_vendidos|slice:":5" %}
+        <tr>
+          <td>{{ p.producto__descripcion }}</td>
+          <td>{{ p.cantidad_vendida }}</td>
+          <td>${{ p.ingresos|floatformat:0|intcomma }}</td>
+          <td><span class="pill {% if p.producto__stock <= p.cantidad_vendida %}bajo{% else %}ok{% endif %}">{{ p.producto__stock }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" style="text-align:center;color:var(--muted)">Sin ventas registradas.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="bloque">
+  <div class="card-title">Balance Ventas vs Gastos</div>
+  <table class="tbl">
+    <thead><tr><th>Periodo</th><th>Ingresos (ventas)</th><th>Gastos</th><th>Balance</th></tr></thead>
+    <tbody>
+      {% for b in balance %}
+      <tr>
+        <td>{{ b.periodo }}</td>
+        <td style="color:var(--ok)">${{ b.ingresos|floatformat:0|intcomma }}</td>
+        <td style="color:var(--danger)">${{ b.gastos|floatformat:0|intcomma }}</td>
+        <td>${{ b.balance|floatformat:0|intcomma }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" style="text-align:center;color:var(--muted)">Sin datos para el periodo.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="bloque">
+  <div class="card-title">Ventas por periodo</div>
+  <table class="tbl">
+    <thead><tr><th>Periodo</th><th>Nº ventas</th><th>Ingresos</th><th>Ticket promedio</th></tr></thead>
+    <tbody>
+      {% for m in ventas_por_periodo %}
+      <tr><td>{{ m.periodo }}</td><td>{{ m.total_ventas }}</td><td>${{ m.ingresos|floatformat:0|intcomma }}</td><td>${{ m.ticket_promedio|floatformat:0|intcomma }}</td></tr>
+      {% empty %}
+      <tr><td colspan="4" style="text-align:center;color:var(--muted)">Sin ventas en el periodo.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="insights-grid">
+  <div class="bloque" style="margin:0">
+    <div class="card-title">🍰 Ventas por categoría</div>
+    <table class="tbl">
+      <thead><tr><th>Categoría</th><th>Unidades</th><th>Ingresos</th></tr></thead>
+      <tbody>
+        {% for c in ventas_por_categoria %}
+        <tr><td><span class="chip">{{ c.categoria }}</span></td><td>{{ c.cantidad }}</td><td>${{ c.ingresos|floatformat:0|intcomma }}</td></tr>
+        {% empty %}
+        <tr><td colspan="3" style="text-align:center;color:var(--muted)">Sin ventas por categoría.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="bloque" style="margin:0">
+    <div class="card-title">💸 Gastos por categoría</div>
+    <table class="tbl">
+      <thead><tr><th>Categoría</th><th>Cantidad</th><th>Total</th></tr></thead>
+      <tbody>
+        {% for g in gastos_por_categoria %}
+        <tr><td><span class="chip">{{ g.categoria }}</span></td><td>{{ g.cantidad }}</td><td>${{ g.total|floatformat:0|intcomma }}</td></tr>
+        {% empty %}
+        <tr><td colspan="3" style="text-align:center;color:var(--muted)">Sin gastos registrados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="bloque" style="margin:0">
+    <div class="card-title">💵 Flujo de caja</div>
+    <table class="tbl">
+      <thead><tr><th>Periodo</th><th>Neto</th><th>Acumulado</th></tr></thead>
+      <tbody>
+        {% for f in flujo %}
+        <tr><td>{{ f.periodo }}</td><td>${{ f.neto|floatformat:0|intcomma }}</td><td>${{ f.saldo_acumulado|floatformat:0|intcomma }}</td></tr>
+        {% empty %}
+        <tr><td colspan="3" style="text-align:center;color:var(--muted)">Sin movimientos.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="bloque">
+  <div class="card-title">Ventas detalladas (según filtros) · {{ ventas|length }} registro(s)</div>
+  <table class="tbl">
+    <thead><tr><th>#</th><th>Fecha</th><th>Cliente</th><th>Empleado</th><th>Estado</th><th>Productos</th><th>Total</th></tr></thead>
+    <tbody>
+      {% for v in ventas %}
+      <tr>
+        <td>{{ v.id_venta }}</td>
+        <td>{{ v.fecha|date:"d/m/Y" }}</td>
+        <td>{{ v.cliente }}</td>
+        <td>{{ v.empleado }}</td>
+        <td><span class="pill {{ v.estado|lower }}">{{ v.estado }}</span></td>
+        <td>{{ v.productos }}</td>
+        <td>${{ v.total|floatformat:0|intcomma }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" style="text-align:center;color:var(--muted)">No hay ventas para los filtros seleccionados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="bloque">
+  <div class="card-title">📌 Resumen del inventario</div>
+  <div class="kpi-grid" style="margin-bottom:0">
+    <div class="kpi"><div class="kpi-val">{{ estadisticas.conteos.productos }}</div><div class="kpi-lab">Productos</div></div>
+    <div class="kpi"><div class="kpi-val">{{ estadisticas.conteos.categorias }}</div><div class="kpi-lab">Categorías</div></div>
+    <div class="kpi"><div class="kpi-val">{{ estadisticas.conteos.stock_bajo }}</div><div class="kpi-lab">Stock bajo</div></div>
+    <div class="kpi"><div class="kpi-val">{{ estadisticas.conteos.por_vencer }}</div><div class="kpi-lab">Por vencer</div></div>
+  </div>
+</div>
+
+<p style="color:var(--muted);font-size:.78rem">Generado el {{ generado_en|date:"d/m/Y H:i" }} · {{ estadisticas.postre_mas_popular.producto__descripcion|default:"Sin ventas" }} es el producto más popular.</p>
+
+{{ ventas_por_periodo|json_script:"datos-periodos" }}
+{{ productos_mas_vendidos|json_script:"datos-top" }}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const evo = JSON.parse(document.getElementById('datos-periodos').textContent);
+  const top = JSON.parse(document.getElementById('datos-top').textContent);
+  const colores = ['#3d1f0a', '#7a3e1a', '#c8773a', '#e8a84c', '#2d7a4f'];
+
+  const ctxEvo = document.getElementById('chartEvolucion');
+  if (ctxEvo && window.Chart) {
+    new Chart(ctxEvo, {
+      type: 'line',
+      data: {
+        labels: evo.map(r => r.periodo),
+        datasets: [
+          { label: 'Ingresos ($)', data: evo.map(r => Number(r.ingresos) || 0), borderColor: '#2d7a4f', backgroundColor: 'rgba(45,122,79,.12)', fill: true, tension: .35 },
+          { label: 'Nº de ventas', data: evo.map(r => Number(r.total_ventas) || 0), borderColor: '#c8773a', backgroundColor: 'rgba(200,119,58,.10)', fill: true, tension: .35, yAxisID: 'y2' }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } },
+        scales: {
+          y: { beginAtZero: true, title: { display: true, text: 'Ingresos ($)' } },
+          y2: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Ventas' } }
+        }
+      }
+    });
+  }
+
+  const ctxTop = document.getElementById('chartTop');
+  if (ctxTop && window.Chart) {
+    new Chart(ctxTop, {
+      type: 'doughnut',
+      data: {
+        labels: top.map(t => t.producto__descripcion),
+        datasets: [{ data: top.map(t => Number(t.ingresos) || 0), backgroundColor: colores }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+    });
+  }
+})();
+</script>
+{% endblock %}

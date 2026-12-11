@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Carga masiva de productos{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">📥 Carga masiva de productos</div>
+  <div class="sec-sub">Importa productos nuevos o actualiza los existentes desde un archivo CSV</div>
+</div>
+
+<div class="import-layout">
+  <div>
+    <div class="fcard" style="margin-bottom:20px">
+      <form method="post" enctype="multipart/form-data" data-import-form>
+        {% csrf_token %}
+        <div class="card-title">1. Selecciona el archivo CSV</div>
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+        <div class="import-dropzone" data-dropzone>
+          <div class="import-dropzone-icon" aria-hidden="true">📄</div>
+          <p style="color:var(--muted);font-size:.86rem">Arrastra tu CSV aquí o</p>
+          {% for field in form %}
+            {% if field.name == "archivo" %}
+              <label for="{{ field.id_for_label }}">Explorar archivos</label>
+              <input type="file" id="{{ field.id_for_label }}" name="{{ field.name }}" accept=".csv,text/csv" data-csv-input required>
+            {% endif %}
+          {% endfor %}
+          <div class="import-nombre" data-archivo-nombre></div>
+          <p class="field-help">Hasta 5 MB · UTF-8 · separador coma, punto y coma o tabulador</p>
+        </div>
+        {% for field in form %}
+          {% if field.name == "archivo" %}
+            {% for error in field.errors %}<span class="invalid-feedback">{{ error }}</span>{% endfor %}
+          {% endif %}
+        {% endfor %}
+
+        <div class="import-actions">
+          <button type="submit" class="btn-p" data-import-submit>Importar productos</button>
+          <a href="{% url 'catalogo:productos' %}" class="btn-e" style="text-decoration:none">Volver al inventario</a>
+        </div>
+      </form>
+
+      <div class="import-preview" data-import-preview hidden>
+        <div class="card-title" style="margin-top:18px">2. Vista previa (primeras filas)</div>
+        <table class="tbl">
+          <thead><tr data-preview-head></tr></thead>
+          <tbody data-preview-body></tbody>
+        </table>
+        <p class="field-help" data-preview-aviso></p>
+      </div>
+    </div>
+
+    <div class="import-guide">
+      <div class="import-guide-card">
+        <h4>✅ Columnas obligatorias</h4>
+        <ul class="category-list">
+          <li><code>descripcion</code> · nombre del producto (mínimo 3 caracteres)</li>
+          <li><code>precio</code> · precio de venta (número ≥ 0)</li>
+          <li><code>stock</code> · existencias (entero ≥ 0)</li>
+        </ul>
+      </div>
+      <div class="import-guide-card">
+        <h4>➕ Columnas opcionales</h4>
+        <ul class="category-list">
+          <li><code>tipo</code> · postre, bebida u otro</li>
+          <li><code>categoria</code> · se crea si no existe</li>
+          <li><code>stock_minimo</code> · por defecto 5</li>
+          <li><code>fecha_caducidad</code> · AAAA-MM-DD o DD/MM/AAAA</li>
+          <li><code>porciones</code> · rendimiento de la receta (por defecto 1)</li>
+        </ul>
+      </div>
+      <div class="import-guide-card">
+        <h4>🔁 Cómo se actualiza</h4>
+        <ul class="category-list">
+          <li>Si la <code>descripcion</code> ya existe, el producto se actualiza (no se duplica).</li>
+          <li>Cada fila se valida por separado: un error no aborta el resto.</li>
+          <li>Descarga la plantilla y conserva los encabezados.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <aside class="import-side">
+    <h4>Plantilla de ejemplo</h4>
+    <p class="field-help" style="margin-bottom:12px">Incluye las 8 columnas admitidas y 6 filas de ejemplo (postres, bebidas y otros) listas para editar.</p>
+    <a class="btn-p" style="display:inline-block;text-decoration:none"
+       href="{% url 'catalogo:producto_importar_plantilla' %}">⬇ Descargar plantilla CSV</a>
+    <h4 style="margin-top:22px">Consejos</h4>
+    <ul>
+      <li>Usa descripciones claras y únicas.</li>
+      <li>No cambies los nombres de los encabezados.</li>
+      <li>Los valores monetarios pueden incluir <code>$</code> o separadores de miles.</li>
+      <li>Las categorías nuevas se crean automáticamente.</li>
+    </ul>
+  </aside>
+</div>
+
+{% if resultado %}
+<div class="card" style="margin-top:20px">
+  <div class="card-hdr">
+    <div class="card-title">✅ Resultado de la importación</div>
+    <span class="chip">{{ resultado.total }} fila(s) procesada(s) · separador {{ resultado.delimitador }}</span>
+  </div>
+  <div class="import-resumen" style="grid-template-columns:repeat(5,1fr)">
+    <div class="kpi"><div class="kpi-val">{{ resultado.total }}</div><div class="kpi-lab">Procesadas</div></div>
+    <div class="kpi"><div class="kpi-val">{{ resultado.validas }}</div><div class="kpi-lab">Válidas</div></div>
+    <div class="kpi"><div class="kpi-val text-ok">{{ resultado.creados }}</div><div class="kpi-lab">Creados</div></div>
+    <div class="kpi"><div class="kpi-val">{{ resultado.actualizados }}</div><div class="kpi-lab">Actualizados</div></div>
+    <div class="kpi"><div class="kpi-val {% if resultado.errores %}text-danger{% endif %}">{{ resultado.errores|length }}</div><div class="kpi-lab">Errores</div></div>
+  </div>
+  <p class="field-help" style="margin-bottom:12px">Columnas detectadas: {% for c in resultado.columnas %}<code>{{ c }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% if resultado.filas %}
+  <table class="tbl">
+    <thead><tr><th>Fila</th><th>Descripción</th><th>Estado</th><th>Detalle</th></tr></thead>
+    <tbody>
+      {% for fila in resultado.filas %}
+      <tr>
+        <td>{{ fila.fila }}</td>
+        <td>{{ fila.descripcion }}</td>
+        <td><span class="fila-estado {{ fila.estado }}">{{ fila.estado }}</span></td>
+        <td>{{ fila.detalle }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/importar-csv.js' %}"></script>{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Gastos - Postres Mariangel{% endblock %}
+{% block content %}
+<div class="sec-hdr">
+  <div class="sec-title">💸 Gestión de Gastos</div>
+  <div class="sec-sub">Cada gasto descuenta el presupuesto vigente y el saldo de caja automáticamente</div>
+</div>
+
+{% if presupuestos %}
+<div class="budget-grid">
+  {% for fila in presupuestos %}
+  <div class="budget-card {% if fila.excedido %}is-over{% endif %}">
+    <div class="budget-card-top">
+      <div>
+        <div class="budget-tipo">{{ fila.presupuesto.get_tipo_display }}</div>
+        <div class="budget-rango">{{ fila.rango_inicio|date:"d/m/Y" }} — {{ fila.rango_fin|date:"d/m/Y" }}</div>
+      </div>
+      <span class="chip {% if fila.excedido %}chip-danger{% endif %}">{{ fila.porcentaje }}%</span>
+    </div>
+    <div class="budget-monto">${{ fila.presupuesto.monto|floatformat:0|intcomma }}</div>
+    <div class="progress" role="progressbar" aria-valuenow="{{ fila.porcentaje }}" aria-valuemin="0" aria-valuemax="100">
+      <span style="width:{% if fila.porcentaje > 100 %}100{% else %}{{ fila.porcentaje }}{% endif %}%"></span>
+    </div>
+    <div class="budget-foot">
+      <span>Gastado: <strong>${{ fila.gasto_real|floatformat:0|intcomma }}</strong></span>
+      <span class="{% if fila.excedido %}text-danger{% else %}text-ok{% endif %}">
+        {% if fila.excedido %}Excedido por ${{ fila.saldo_disponible|floatformat:0|intcomma|cut:"-" }}
+        {% else %}Disponible: ${{ fila.disponible|floatformat:0|intcomma }}{% endif %}
+      </span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="kpi-grid" style="grid-template-columns:repeat(4,1fr)">
+  <div class="kpi"><div class="kpi-val">${{ totales.gastos|floatformat:0|intcomma }}</div><div class="kpi-lab">Gastos generales</div></div>
+  <div class="kpi"><div class="kpi-val">${{ totales.compras|floatformat:0|intcomma }}</div><div class="kpi-lab">Gastos operativos / compras</div></div>
+  <div class="kpi"><div class="kpi-val">${{ totales.total|floatformat:0|intcomma }}</div><div class="kpi-lab">Total egresos</div></div>
+  <div class="kpi"><div class="kpi-val {% if saldo.saldo_caja >= 0 %}neutral{% else %}danger{% endif %}">${{ saldo.saldo_caja|floatformat:0|intcomma }}</div><div class="kpi-lab">Saldo en caja</div></div>
+</div>
+
+<div style="margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap">
+  <a href="{% url 'finanzas:compras_create' %}" class="btn-p" style="text-decoration:none;">➕ Nuevo Gasto / Compra</a>
+  <a href="{% url 'finanzas:ingresos_create' %}" class="btn-e" style="text-decoration:none;">💵 Registrar ingreso</a>
+  <a href="{% url 'finanzas:presupuestos' %}" class="btn-e" style="text-decoration:none;">🎯 Presupuestos</a>
+  <a href="{% url 'finanzas:flujo_caja' %}" class="btn-e" style="text-decoration:none;">📈 Flujo de caja</a>
+</div>
+
+<div class="card">
+  <form method="get" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+    <div class="fg" style="margin:0;min-width:280px">
+      <label>Buscar</label>
+      <input type="text" name="q" value="{{ q }}" placeholder="Descripción o categoría">
+    </div>
+    <button type="submit" class="btn-p">Filtrar</button>
+    <a href="{% url 'finanzas:compras' %}" class="btn-e" style="text-decoration:none;">Limpiar</a>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-hdr"><div class="card-title">Gastos generales</div><span class="chip">{{ gastos|length }}</span></div>
+  <table class="tbl">
+    <thead><tr><th>ID</th><th>Fecha</th><th>Descripción</th><th>Categoría</th><th>Monto</th><th>Acciones</th></tr></thead>
+    <tbody>
+      {% for g in gastos %}
+      <tr>
+        <td>{{ g.pk }}</td>
+        <td>{{ g.fecha|date:"d/m/Y" }}</td>
+        <td>{{ g.descripcion }}</td>
+        <td><span class="chip">{{ g.categoria }}</span></td>
+        <td>${{ g.monto|floatformat:0|intcomma }}</td>
+        <td class="actions">
+          <a href="{% url 'finanzas:gasto_edit' g.pk %}" class="btn-e">Editar</a>
+          <form action="{% url 'finanzas:gasto_delete' g.pk %}" method="post" onsubmit="return confirm('¿Eliminar gasto?');">
+            {% csrf_token %}<button type="submit" class="btn-d">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" style="text-align:center;color:var(--muted)">Sin gastos registrados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <div class="card-hdr"><div class="card-title">Gastos operativos / compras menores</div><span class="chip">{{ compras|length }}</span></div>
+  <table class="tbl">
+    <thead><tr><th>ID</th><th>Fecha</th><th>Descripción</th><th>Categoría del gasto</th><th>Monto</th><th>Acciones</th></tr></thead>
+    <tbody>
+      {% for c in compras %}
+      <tr>
+        <td>{{ c.pk }}</td>
+        <td>{{ c.fecha|date:"d/m/Y" }}</td>
+        <td>{{ c.descripcion }}</td>
+        <td><span class="chip">{{ c.categoria_gasto }}</span></td>
+        <td>${{ c.monto|floatformat:0|intcomma }}</td>
+        <td class="actions">
+          <form action="{% url 'finanzas:compra_delete' c.pk %}" method="post" onsubmit="return confirm('¿Eliminar compra menor?');">
+            {% csrf_token %}<button type="submit" class="btn-d">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" style="text-align:center;color:var(--muted)">Sin gastos operativos registrados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
